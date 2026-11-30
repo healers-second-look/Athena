@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
 import time
 import uuid
@@ -86,9 +87,17 @@ class TurnResult:
     context_lines: list[str] = field(default_factory=list)
     sources: list[dict] = field(default_factory=list)
     sources_count: int = 0
+    agent_claims: list[dict] | None = None
+    agent_dropped: list[dict] | None = None
+    agent_refusal: str | None = None
+    agent_trace_id: str | None = None
 
     def as_dict(self) -> dict:
-        return asdict(self)
+        data = asdict(self)
+        for key in ("agent_claims", "agent_dropped", "agent_refusal", "agent_trace_id"):
+            if data.get(key) is None:
+                data.pop(key, None)
+        return data
 
 
 def build_prompt(
@@ -115,6 +124,19 @@ def build_prompt(
     return "\n".join(parts)
 
 
+def _agent_mode_enabled() -> bool:
+    return os.environ.get("ATHENA_CHAT_AGENT", "").strip().lower() in {"1", "true", "yes"}
+
+
+def _graph_for_agent():
+    try:
+        from secondlook.chat.knowledge import _graph
+
+        return _graph(None)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def run_turn(
     message: str,
     *,
@@ -126,6 +148,7 @@ def run_turn(
     system: str | None = None,
     sources_override: list[dict] | None = None,
     extra_context_lines: list[str] | None = None,
+    mode: str = "standard",
 ) -> TurnResult:
     """Execute one chat turn end-to-end (Phases 1-6).
 
@@ -172,6 +195,13 @@ def run_turn(
         apply_post_retrieval_attachments(turn, attachment_ids)
     if turn.sources:
         turn.notes.append(f"retrieval attached {len(turn.sources)} live source(s)")
+
+    if mode == "agent" and _agent_mode_enabled():
+        return _run_agent_turn(
+            turn,
+            model_id=model_id,
+            case_id=case_id,
+        )
 
     # Numbered citation lines for genuinely retrieved sources -- kept out of
     # turn.context_lines on purpose (issue #107): that list also holds
@@ -220,6 +250,61 @@ def run_turn(
         context_lines=turn.context_lines,
         sources=turn.sources,
         sources_count=len(turn.sources),
+    )
+
+
+def _run_agent_turn(
+    turn: Turn,
+    *,
+    model_id: str,
+    case_id: str | None,
+) -> TurnResult:
+    from secondlook.agent.loop import build_agent_model, run_agent
+    from secondlook.agent.sources import agent_sources_to_chat
+    from secondlook.agent.tools import ToolContext
+
+    graph = _graph_for_agent()
+    ctx = ToolContext(graph=graph)
+    model = build_agent_model(model_id)
+    agent_result = run_agent(
+        turn.message,
+        model=model,
+        ctx=ctx,
+        case_id=case_id,
+    )
+    cited_ids: list[str] = []
+    for claim in agent_result.claims:
+        for sid in claim.source_ids:
+            if sid not in cited_ids:
+                cited_ids.append(sid)
+    sources = agent_sources_to_chat(
+        {k: v for k, v in agent_result.sources.items() if isinstance(v, dict)},
+        tuple(cited_ids),
+    )
+    agent_claims = [{"text": c.text, "source_ids": list(c.source_ids)} for c in agent_result.claims]
+    agent_dropped = [
+        {
+            "text": d.claim.text,
+            "source_ids": list(d.claim.source_ids),
+            "reason": d.reason,
+        }
+        for d in agent_result.dropped_claims
+    ]
+    return TurnResult(
+        id=str(uuid.uuid4()),
+        role="assistant",
+        content=agent_result.answer,
+        model_id=model_id,
+        timestamp=time.time(),
+        entities=turn.entities,
+        notes=list(turn.notes),
+        context_lines=turn.context_lines,
+        sources=sources,
+        sources_count=len(sources),
+        agent_claims=agent_claims,
+        agent_dropped=agent_dropped,
+        agent_refusal=agent_result.refusal,
+        agent_trace_id=agent_result.trace_id,
     )
 
 
