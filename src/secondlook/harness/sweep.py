@@ -41,7 +41,6 @@ from secondlook.harness.adapters.synthesis import (
 )
 from secondlook.harness.agent_eval import load_agent_cases, run_agent_eval
 from secondlook.harness.llm_eval import EvalCase
-from secondlook.harness.mock_agent_model import MockAgentStandIn
 from secondlook.llm.base import ChatModel
 from secondlook.llm.compat import LegacyClientAdapter
 from secondlook.llm.profiles import ModelProfile, active_profiles
@@ -422,9 +421,10 @@ def _run_chat_citation(profile: str, *, run_id: str, profiles, cache) -> list[di
 
 
 def _agent_model(profile: str, registry: dict[str, ModelProfile], cache) -> _UsageLatencyModel:
-    spec = registry[profile]
-    if spec.adapter in {"mock-outline", "mock-terse"}:
-        return _UsageLatencyModel(MockAgentStandIn(model=spec.model or profile))
+    # Always the profile's real model. A model that cannot hold a multi-turn
+    # tool conversation (the offline mocks) must show up as failing the agent
+    # eval, never be swapped for a scripted stand-in: the matrix row carries
+    # the profile's name, so it has to describe that profile.
     return _resolve_model(profile, profiles=registry, cache=cache)
 
 
@@ -613,7 +613,6 @@ def render_matrix(rows: Sequence[dict[str, Any]]) -> str:
         )
         if agent_cols:
             header += " Citation faithfulness | Fabrication rate | Gold recall | Refusal accuracy |"
-        header += " |"
         sep = "|" + "|".join(["---"] * (header.count("|") - 1)) + "|"
         lines += [f"## {subsystem}", "", header, sep]
 
