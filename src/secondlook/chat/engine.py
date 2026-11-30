@@ -21,7 +21,7 @@ from dataclasses import asdict, dataclass, field
 from secondlook.chat.case_context import CaseSnapshot, describe_case
 from secondlook.chat.knowledge import describe_context, retrieve_evidence_for_turn
 from secondlook.chat.models import CONTEXT_MARKER, DEFAULT_MODEL_ID, SOURCE_MARKER, build_client
-from secondlook.chat.plugins import Turn, apply_attachments
+from secondlook.chat.plugins import Turn, apply_attachments, apply_post_retrieval_attachments
 
 logger = logging.getLogger(__name__)
 
@@ -172,22 +172,26 @@ def run_turn(
         )
     turn.sources = retrieved_sources
 
+    if attachment_ids:
+        apply_post_retrieval_attachments(turn, attachment_ids)
+    if turn.sources:
+        turn.notes.append(f"retrieval attached {len(turn.sources)} live source(s)")
+
     # Numbered citation lines for genuinely retrieved sources -- kept out of
     # turn.context_lines on purpose (issue #107): that list also holds
     # plugin annotations and KG-context facts, neither of which is evidence,
     # and a model counting "how many lines were in the prompt" as "how many
     # sources were retrieved" will confidently cite a plugin's own note.
+    def _level_label(src: dict) -> str:
+        level = src.get("evidence_level")
+        return f"Level {level}" if level else "Level unknown"
+
     source_lines = [
-        f"[{src['citation_index']}] (Level {src.get('evidence_level', 'B')}, "
+        f"[{src['citation_index']}] ({_level_label(src)}, "
         f"PMID {src.get('pmid', 'N/A')}) {src.get('title', '')}: "
         f"{src.get('summary', '')} [Ref: {src.get('citation_url', '')}]"
         for src in retrieved_sources
     ]
-
-    # Re-apply citation-guard if attached now that sources are loaded
-    if attachment_ids and "citation-guard" in attachment_ids:
-        if turn.sources:
-            turn.notes.append(f"retrieval attached {len(turn.sources)} live CIViC source(s)")
 
     # Build prompt and call model
     prompt = build_prompt(turn.message, turn.context_lines, source_lines)

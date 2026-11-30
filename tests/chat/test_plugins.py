@@ -3,6 +3,7 @@
 from secondlook.chat.plugins import (
     Turn,
     apply_attachments,
+    apply_post_retrieval_attachments,
     list_attachments,
     unknown_ids,
 )
@@ -45,9 +46,15 @@ def test_variant_normalizer_extracts_entities():
     assert any("Normalized entities" in line for line in turn.context_lines)
 
 
-def test_citation_guard_without_sources():
+def test_citation_guard_deferred_from_apply_attachments():
     turn = Turn(message="Tell me about osimertinib.", system_prompt="Base prompt")
     apply_attachments(turn, ["citation-guard"])
+    assert "CITATION GUARD" not in turn.system_prompt
+
+
+def test_citation_guard_without_sources():
+    turn = Turn(message="Tell me about osimertinib.", system_prompt="Base prompt")
+    apply_post_retrieval_attachments(turn, ["citation-guard"])
 
     assert "CITATION GUARD: nothing was retrieved" in turn.system_prompt
     assert any("citation-guard active with NO retrieved context" in note for note in turn.notes)
@@ -59,7 +66,7 @@ def test_citation_guard_with_sources():
         system_prompt="Base prompt",
         sources=[{"id": "civic:123", "title": "Study A"}],
     )
-    apply_attachments(turn, ["citation-guard"])
+    apply_post_retrieval_attachments(turn, ["citation-guard"])
 
     assert "CITATION GUARD: cite a retrieved source" in turn.system_prompt
 

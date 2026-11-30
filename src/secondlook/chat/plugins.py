@@ -282,6 +282,8 @@ ATTACHMENTS: tuple[Attachment, ...] = (
 
 _BY_ID = {a.id: a for a in ATTACHMENTS}
 
+POST_RETRIEVAL_ATTACHMENTS: frozenset[str] = frozenset({"citation-guard"})
+
 
 def list_attachments() -> list[Attachment]:
     return list(ATTACHMENTS)
@@ -303,7 +305,19 @@ def apply_attachments(turn: Turn, attachment_ids: list[str]) -> Turn:
     happened to click checkboxes in would make the same configuration
     behave differently between two sessions.
     """
-    attached = [a for a in ATTACHMENTS if a.id in set(attachment_ids)]
+    requested = set(attachment_ids)
+    attached = [
+        a for a in ATTACHMENTS if a.id in requested and a.id not in POST_RETRIEVAL_ATTACHMENTS
+    ]
+    for attachment in attached:
+        attachment.apply(turn)
+    return turn
+
+
+def apply_post_retrieval_attachments(turn: Turn, attachment_ids: list[str]) -> Turn:
+    """Run attachment hooks that must see final `turn.sources` (e.g. citation-guard)."""
+    requested = set(attachment_ids)
+    attached = [a for a in ATTACHMENTS if a.id in requested and a.id in POST_RETRIEVAL_ATTACHMENTS]
     for attachment in attached:
         attachment.apply(turn)
     return turn
@@ -312,8 +326,10 @@ def apply_attachments(turn: Turn, attachment_ids: list[str]) -> Turn:
 __all__ = [
     "ATTACHMENTS",
     "Attachment",
+    "POST_RETRIEVAL_ATTACHMENTS",
     "Turn",
     "apply_attachments",
+    "apply_post_retrieval_attachments",
     "get_attachment",
     "list_attachments",
     "unknown_ids",

@@ -4,8 +4,80 @@ real data -- see issue #109's own reproduction, which is what this pins.
 
 import pytest
 
+from secondlook.chat import knowledge
 from secondlook.chat.knowledge import retrieve_evidence_for_turn
 from secondlook.tier1.graph_connection import connect_graph
+
+
+class FakeResult:
+    def __init__(self, rows: list[list]):
+        self.result_set = rows
+
+
+class FakeGraph:
+    def __init__(self, rows: list[list] | None = None):
+        self.rows = rows or []
+        self.calls: list[tuple[str, dict]] = []
+
+    def query(self, cypher: str, params: dict | None = None):
+        self.calls.append((cypher, params or {}))
+        return FakeResult(self.rows)
+
+
+def test_evidence_cypher_filters_before_optional_drug_disease():
+    for query in (knowledge._EVIDENCE_BY_ENTITIES, knowledge._EVIDENCE_FOR_CONTEXT):
+        assert "MATCH (e:EvidenceItem)-[:SUPPORTS]->(v)" in query
+        assert "WHERE e.citation_url IS NOT NULL" in query
+        optional_drug = query.index("OPTIONAL MATCH (v)-[:PREDICTS_RESPONSE_TO]")
+        citation_guard = query.index("WHERE e.citation_url IS NOT NULL")
+        assert citation_guard < optional_drug
+
+
+def test_retrieve_evidence_skips_rows_without_citation_url():
+    rows = [
+        [
+            "BRAF",
+            "V600E",
+            "vemurafenib",
+            "melanoma",
+            "A",
+            "summary",
+            None,
+            99,
+        ],
+        [
+            "BRAF",
+            "V600E",
+            "vemurafenib",
+            "melanoma",
+            None,
+            "no level",
+            "https://civicdb.org/links/evidence_items/1",
+            1,
+        ],
+    ]
+    graph = FakeGraph(rows)
+    sources = retrieve_evidence_for_turn(
+        entities={"genes": ["BRAF"], "variants": []},
+        graph=graph,
+    )
+    assert len(sources) == 1
+    assert sources[0]["evidence_level"] is None
+    assert sources[0]["citation_url"] == "https://civicdb.org/links/evidence_items/1"
+
+
+def test_retrieve_evidence_expands_gene_aliases_and_variant_forms():
+    graph = FakeGraph(rows=[])
+    retrieve_evidence_for_turn(
+        entities={"genes": ["HER2"], "variants": ["p.Val600Glu"]},
+        graph=graph,
+    )
+    assert graph.calls
+    _cypher, params = graph.calls[0]
+    assert "ERBB2" in params["genes"]
+    assert "HER2" in params["genes"]
+    assert "V600E" in params["variants"]
+    assert "p.Val600Glu" in params["variants"]
 
 
 @pytest.fixture
