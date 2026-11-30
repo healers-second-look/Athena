@@ -11,6 +11,14 @@ from secondlook.chat.knowledge import retrieve_evidence_for_turn
 from secondlook.tier1.graph_connection import connect_graph
 
 
+@pytest.fixture(autouse=True)
+def _legacy_retrieval_by_default(monkeypatch):
+    """These tests describe the legacy Cypher path; a developer shell with
+    ATHENA_RETRIEVAL_V2 exported must not silently switch them to v2. Tests
+    of the v2 path set the flag themselves."""
+    monkeypatch.delenv("ATHENA_RETRIEVAL_V2", raising=False)
+
+
 class FakeResult:
     def __init__(self, rows: list[list]):
         self.result_set = rows

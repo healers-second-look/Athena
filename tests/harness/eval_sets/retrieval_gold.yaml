@@ -1,0 +1,582 @@
+graph: harness_check
+generated_at: '2026-11-30T20:01:26+00:00'
+builder_version: '1.0'
+counts:
+  total_cases: 48
+  variant_canonical_cases: 30
+  trial_cases: 5
+cases:
+- id: abcc3-amplification-canonical
+  query:
+    genes:
+    - ABCC3
+    variants:
+    - Amplification
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids:
+  - civic:951
+  rationale: all cited evidence supporting ABCC3 Amplification
+- id: agr2-expression-canonical
+  query:
+    genes:
+    - AGR2
+    variants:
+    - EXPRESSION
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids:
+  - civic:891
+  rationale: all cited evidence supporting AGR2 EXPRESSION
+- id: akt1-e17k-canonical
+  query:
+    genes:
+    - AKT1
+    variants:
+    - E17K
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids: &id001
+  - civic:709
+  rationale: all cited evidence supporting AKT1 E17K
+- id: akt1-e17k-short-protein
+  query:
+    genes: []
+    variants:
+    - E17K
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids: *id001
+  rationale: short protein form for AKT1 E17K (E17K)
+- id: akt1-e17k-long-protein
+  query:
+    genes: []
+    variants:
+    - p.Glu17Lys
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids: *id001
+  rationale: long protein form for AKT1 E17K (p.Glu17Lys)
+- id: akt2-expression-canonical
+  query:
+    genes:
+    - AKT2
+    variants:
+    - EXPRESSION
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids:
+  - civic:706
+  rationale: all cited evidence supporting AKT2 EXPRESSION
+- id: akt3-overexpression-canonical
+  query:
+    genes:
+    - AKT3
+    variants:
+    - Overexpression
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids:
+  - civic:1922
+  rationale: all cited evidence supporting AKT3 Overexpression
+- id: ar-overexpression-canonical
+  query:
+    genes:
+    - AR
+    variants:
+    - OVEREXPRESSION
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids:
+  - civic:859
+  rationale: all cited evidence supporting AR OVEREXPRESSION
+- id: ass1-underexpression-canonical
+  query:
+    genes:
+    - ASS1
+    variants:
+    - UNDEREXPRESSION
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids:
+  - civic:5988
+  rationale: all cited evidence supporting ASS1 UNDEREXPRESSION
+- id: brca1-loss-of-function-canonical
+  query:
+    genes:
+    - BRCA1
+    variants:
+    - Loss-of-function
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids:
+  - civic:1924
+  - civic:4838
+  rationale: all cited evidence supporting BRCA1 Loss-of-function
+- id: brca2-loss-of-function-canonical
+  query:
+    genes:
+    - BRCA2
+    variants:
+    - Loss-of-function
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids:
+  - civic:1925
+  - civic:4839
+  rationale: all cited evidence supporting BRCA2 Loss-of-function
+- id: brca2-mutation-canonical
+  query:
+    genes:
+    - BRCA2
+    variants:
+    - Mutation
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids:
+  - civic:5831
+  rationale: all cited evidence supporting BRCA2 Mutation
+- id: ccnd1-amplification-canonical
+  query:
+    genes:
+    - CCND1
+    variants:
+    - Amplification
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids:
+  - civic:1562
+  rationale: all cited evidence supporting CCND1 Amplification
+- id: ccnd1-overexpression-canonical
+  query:
+    genes:
+    - CCND1
+    variants:
+    - Overexpression
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids:
+  - civic:856
+  rationale: all cited evidence supporting CCND1 Overexpression
+- id: ccne1-amplification-canonical
+  query:
+    genes:
+    - CCNE1
+    variants:
+    - Amplification
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids:
+  - civic:1629
+  rationale: all cited evidence supporting CCNE1 Amplification
+- id: ccne1-underexpression-canonical
+  query:
+    genes:
+    - CCNE1
+    variants:
+    - Underexpression
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids:
+  - civic:7331
+  rationale: all cited evidence supporting CCNE1 Underexpression
+- id: cdk4-amplification-canonical
+  query:
+    genes:
+    - CDK4
+    variants:
+    - Amplification
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids:
+  - civic:1366
+  - civic:4841
+  rationale: all cited evidence supporting CDK4 Amplification
+- id: cdk4-expression-canonical
+  query:
+    genes:
+    - CDK4
+    variants:
+    - EXPRESSION
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids:
+  - civic:264
+  - civic:4872
+  rationale: all cited evidence supporting CDK4 EXPRESSION
+- id: cdk6-overexpression-canonical
+  query:
+    genes:
+    - CDK6
+    variants:
+    - Overexpression
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids:
+  - civic:1526
+  - civic:1527
+  rationale: all cited evidence supporting CDK6 Overexpression
+- id: cdkn1b-cytoplasmic-mislocalization-canonical
+  query:
+    genes:
+    - CDKN1B
+    variants:
+    - CYTOPLASMIC MISLOCALIZATION
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids:
+  - civic:860
+  rationale: all cited evidence supporting CDKN1B CYTOPLASMIC MISLOCALIZATION
+- id: cdkn2a-loss-canonical
+  query:
+    genes:
+    - CDKN2A
+    variants:
+    - Loss
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids:
+  - civic:1879
+  - civic:1881
+  rationale: all cited evidence supporting CDKN2A Loss
+- id: cdkn2b-loss-canonical
+  query:
+    genes:
+    - CDKN2B
+    variants:
+    - Loss
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids:
+  - civic:1880
+  rationale: all cited evidence supporting CDKN2B Loss
+- id: col1a1::pdgfb-fusion-canonical
+  query:
+    genes:
+    - COL1A1::PDGFB
+    variants:
+    - Fusion
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids:
+  - civic:7991
+  rationale: all cited evidence supporting COL1A1::PDGFB Fusion
+- id: ctag1b-expression-canonical
+  query:
+    genes:
+    - CTAG1B
+    variants:
+    - Expression
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids:
+  - civic:12573
+  rationale: all cited evidence supporting CTAG1B Expression
+- id: eml4::ntrk3-fusion-canonical
+  query:
+    genes:
+    - EML4::NTRK3
+    variants:
+    - Fusion
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids:
+  - civic:11859
+  rationale: all cited evidence supporting EML4::NTRK3 Fusion
+- id: erbb2-amplification-canonical
+  query:
+    genes:
+    - ERBB2
+    variants:
+    - Amplification
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids:
+  - civic:760
+  - civic:1006
+  - civic:1613
+  - civic:2071
+  - civic:11249
+  rationale: all cited evidence supporting ERBB2 Amplification
+- id: erbb2-d769h-canonical
+  query:
+    genes:
+    - ERBB2
+    variants:
+    - D769H
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids: &id002
+  - civic:279
+  rationale: all cited evidence supporting ERBB2 D769H
+- id: erbb2-d769h-short-protein
+  query:
+    genes: []
+    variants:
+    - D769H
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids: *id002
+  rationale: short protein form for ERBB2 D769H (D769H)
+- id: erbb2-d769h-long-protein
+  query:
+    genes: []
+    variants:
+    - p.Asp769His
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids: *id002
+  rationale: long protein form for ERBB2 D769H (p.Asp769His)
+- id: erbb2-d769y-canonical
+  query:
+    genes:
+    - ERBB2
+    variants:
+    - D769Y
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids: &id003
+  - civic:280
+  rationale: all cited evidence supporting ERBB2 D769Y
+- id: erbb2-d769y-short-protein
+  query:
+    genes: []
+    variants:
+    - D769Y
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids: *id003
+  rationale: short protein form for ERBB2 D769Y (D769Y)
+- id: erbb2-d769y-long-protein
+  query:
+    genes: []
+    variants:
+    - p.Asp769Tyr
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids: *id003
+  rationale: long protein form for ERBB2 D769Y (p.Asp769Tyr)
+- id: erbb2-g309a-canonical
+  query:
+    genes:
+    - ERBB2
+    variants:
+    - G309A
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids: &id004
+  - civic:282
+  rationale: all cited evidence supporting ERBB2 G309A
+- id: erbb2-g309a-short-protein
+  query:
+    genes: []
+    variants:
+    - G309A
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids: *id004
+  rationale: short protein form for ERBB2 G309A (G309A)
+- id: erbb2-g309a-long-protein
+  query:
+    genes: []
+    variants:
+    - p.Gly309Ala
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids: *id004
+  rationale: long protein form for ERBB2 G309A (p.Gly309Ala)
+- id: erbb2-g778_p780dup-canonical
+  query:
+    genes:
+    - ERBB2
+    variants:
+    - G778_P780dup
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids:
+  - civic:285
+  rationale: all cited evidence supporting ERBB2 G778_P780dup
+- id: erbb2-l755s-canonical
+  query:
+    genes:
+    - ERBB2
+    variants:
+    - L755S
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids: &id005
+  - civic:241
+  - civic:283
+  rationale: all cited evidence supporting ERBB2 L755S
+- id: erbb2-l755s-short-protein
+  query:
+    genes: []
+    variants:
+    - L755S
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids: *id005
+  rationale: short protein form for ERBB2 L755S (L755S)
+- id: erbb2-l755s-long-protein
+  query:
+    genes: []
+    variants:
+    - p.Leu755Ser
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids: *id005
+  rationale: long protein form for ERBB2 L755S (p.Leu755Ser)
+- id: erbb2-l755w-canonical
+  query:
+    genes:
+    - ERBB2
+    variants:
+    - L755W
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids: &id006
+  - civic:284
+  rationale: all cited evidence supporting ERBB2 L755W
+- id: erbb2-l755w-short-protein
+  query:
+    genes: []
+    variants:
+    - L755W
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids: *id006
+  rationale: short protein form for ERBB2 L755W (L755W)
+- id: erbb2-l755w-long-protein
+  query:
+    genes: []
+    variants:
+    - p.Leu755Trp
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids: *id006
+  rationale: long protein form for ERBB2 L755W (p.Leu755Trp)
+- id: her2-alias-erbb2
+  query:
+    genes:
+    - HER2
+    variants: []
+    disease: null
+    include_trials: false
+    k: 10
+  expected_source_ids:
+  - civic:241
+  - civic:279
+  - civic:280
+  - civic:281
+  - civic:282
+  - civic:972
+  - civic:5338
+  - civic:11249
+  - civic:11690
+  - civic:11691
+  rationale: HER2 gene alias expands to ERBB2 cited evidence (capped)
+- id: akt1-breast-trials
+  query:
+    genes:
+    - AKT1
+    variants: []
+    disease: Breast Cancer
+    include_trials: true
+    k: 10
+  expected_source_ids:
+  - nct:NCT06635447
+  rationale: trials targeting biomarker AKT1 (Breast Cancer context)
+- id: ccne1-breast-trials
+  query:
+    genes:
+    - CCNE1
+    variants: []
+    disease: Breast Cancer
+    include_trials: true
+    k: 10
+  expected_source_ids:
+  - nct:NCT06264921
+  rationale: trials targeting biomarker CCNE1 (Breast Cancer context)
+- id: erbb2-breast-trials
+  query:
+    genes:
+    - ERBB2
+    variants: []
+    disease: Breast Cancer
+    include_trials: true
+    k: 10
+  expected_source_ids:
+  - nct:NCT01674062
+  - nct:NCT03255070
+  - nct:NCT05234021
+  - nct:NCT05458674
+  - nct:NCT07454668
+  - nct:NCT07610720
+  - nct:NCT07797218
+  rationale: trials targeting biomarker ERBB2 (Breast Cancer context)
+- id: pik3ca-breast-trials
+  query:
+    genes:
+    - PIK3CA
+    variants: []
+    disease: Breast Cancer
+    include_trials: true
+    k: 10
+  expected_source_ids:
+  - nct:NCT05504213
+  - nct:NCT06635447
+  - nct:NCT06982521
+  rationale: trials targeting biomarker PIK3CA (Breast Cancer context)
+- id: pten-breast-trials
+  query:
+    genes:
+    - PTEN
+    variants: []
+    disease: Breast Cancer
+    include_trials: true
+    k: 10
+  expected_source_ids:
+  - nct:NCT06635447
+  rationale: trials targeting biomarker PTEN (Breast Cancer context)
