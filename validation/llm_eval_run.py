@@ -74,6 +74,7 @@ from secondlook.harness.retrieval_eval import (  # noqa: E402
 from secondlook.harness.retrieval_eval import (  # noqa: E402
     run_retrieval_eval,
 )
+from secondlook.harness.sweep import render_matrix, run_sweep  # noqa: E402
 from secondlook.synthesis.llm_client import get_llm_client  # noqa: E402
 
 try:
@@ -84,6 +85,7 @@ except ImportError:  # pragma: no cover
 RESULTS_PATH = REPO_ROOT / "validation" / "llm_eval_results.md"
 RETRIEVAL_RESULTS_PATH = REPO_ROOT / "validation" / "retrieval_eval_results.md"
 RETRIEVAL_GOLD_PATH = REPO_ROOT / "tests" / "harness" / "eval_sets" / "retrieval_gold.yaml"
+SWEEP_RESULTS_DIR = REPO_ROOT / "validation" / "results"
 
 
 def run_criteria_extraction() -> EvalResult:
@@ -250,6 +252,39 @@ def run_citation_acceptance_eval() -> EvalResult:
     return evaluate_citation_acceptance(llm_client=client)
 
 
+def run_profile_sweep(
+    *,
+    profiles: list[str],
+    subsystems: list[str],
+    graph_name: str,
+    cache_path: str | None,
+) -> int:
+    from secondlook.llm.cache import ResponseCache
+    from secondlook.tier1.graph_connection import connect_graph
+
+    cache = ResponseCache(cache_path) if cache_path else None
+    graph = connect_graph(graph_name) if "agent" in subsystems else None
+    sweep = run_sweep(
+        profiles,
+        subsystems,
+        results_dir=SWEEP_RESULTS_DIR,
+        graph=graph,
+        cache=cache,
+    )
+    matrix = render_matrix(sweep.rows)
+    matrix_path = SWEEP_RESULTS_DIR / f"matrix_{sweep.run_id}.md"
+    latest_path = SWEEP_RESULTS_DIR / "latest_matrix.md"
+    SWEEP_RESULTS_DIR.mkdir(parents=True, exist_ok=True)
+    matrix_path.write_text(matrix)
+    latest_path.write_text(matrix)
+    print(f"Wrote {sweep.results_path} ({len(sweep.rows)} row(s))")
+    print(f"Wrote {matrix_path}")
+    print(f"Wrote {latest_path}")
+    print("")
+    print(matrix)
+    return 0
+
+
 def _run_provenance() -> tuple[str, ...]:
     """What actually answered, so a recorded rate can be reproduced.
 
@@ -314,7 +349,55 @@ def main(argv: list[str] | None = None) -> int:
             "and reports both."
         ),
     )
+    parser.add_argument(
+        "--profiles",
+        default=None,
+        help="comma-separated model profile names; when set, runs multi-profile sweep",
+    )
+    parser.add_argument(
+        "--subsystems",
+        default=None,
+        help=(
+            "comma-separated subsystems for --profiles sweep "
+            "(synthesis,citation_acceptance,intake,chat_citation,agent)"
+        ),
+    )
+    parser.add_argument(
+        "--cache",
+        default=None,
+        help="ResponseCache JSONL path for sweep replay",
+    )
     args = parser.parse_args(argv)
+
+    if args.profiles:
+        profile_list = [p.strip() for p in args.profiles.split(",") if p.strip()]
+        if not profile_list:
+            print("error: --profiles requires at least one profile name", file=sys.stderr)
+            return 2
+        default_subsystems = [
+            "synthesis",
+            "citation_acceptance",
+            "intake",
+            "chat_citation",
+            "agent",
+        ]
+        if args.subsystems:
+            subsystem_list = [s.strip() for s in args.subsystems.split(",") if s.strip()]
+        else:
+            subsystem_list = default_subsystems
+        try:
+            return run_profile_sweep(
+                profiles=profile_list,
+                subsystems=subsystem_list,
+                graph_name=args.graph,
+                cache_path=args.cache,
+            )
+        except FileExistsError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
+        except RuntimeError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
 
     if args.subsystem == "retrieval":
         try:

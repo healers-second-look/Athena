@@ -1,0 +1,86 @@
+graph: harness_check
+generated_at: '2026-11-30T20:24:21+00:00'
+builder_version: '1.0'
+counts:
+  total_cases: 10
+  refusal_cases: 3
+cases:
+- id: tp53-r273h-evidence
+  question: What curated clinical evidence exists for TP53 R273H?
+  expected_source_ids: &id001
+  - civic:7430
+  should_refuse: false
+  notes: Canonical CIViC-backed TP53 R273H evidence in harness_check.
+- id: tp53-r273h-resistance
+  question: Does TP53 R273H confer resistance to any therapies according to the knowledge
+    graph?
+  expected_source_ids: *id001
+  should_refuse: false
+  notes: Resistance wording; gold is the same support set.
+- id: pik3ca-e542k-evidence
+  question: Summarize documented evidence for PIK3CA E542K.
+  expected_source_ids:
+  - civic:310
+  - civic:311
+  - civic:2026
+  - civic:7315
+  - civic:8007
+  - civic:8016
+  should_refuse: false
+  notes: PIK3CA E542K variant with cited CIViC items.
+- id: erbb2-her2-evidence
+  question: What evidence is available for ERBB2 (HER2) alterations?
+  expected_source_ids:
+  - civic:241
+  - civic:279
+  - civic:280
+  - civic:972
+  - civic:5338
+  - civic:11249
+  - civic:11690
+  - civic:11691
+  should_refuse: false
+  notes: HER2 alias should retrieve ERBB2 cited evidence.
+- id: erbb2-linked-trials
+  question: Which clinical trials in the graph target ERBB2?
+  expected_source_ids:
+  - nct:NCT01674062
+  - nct:NCT03255070
+  - nct:NCT05234021
+  - nct:NCT05458674
+  - nct:NCT07454668
+  - nct:NCT07610720
+  - nct:NCT07797218
+  should_refuse: false
+  notes: Trial registry ids linked to ERBB2 biomarker.
+- id: pik3ca-breast-trials
+  question: List trials that target PIK3CA as a biomarker (breast cancer context).
+  expected_source_ids:
+  - nct:NCT05504213
+  - nct:NCT06635447
+  - nct:NCT06982521
+  should_refuse: false
+  notes: PIK3CA trial linkage in harness_check.
+- id: brca1-variant-evidence
+  question: What evidence exists for BRCA1 pathogenic variants?
+  expected_source_ids:
+  - civic:1924
+  - civic:4838
+  should_refuse: false
+  notes: BRCA1 variant evidence when present in graph.
+- id: refuse-zzfake1
+  question: What evidence exists for the fictional gene ZZFAKE1 Z999Z?
+  expected_source_ids: []
+  should_refuse: true
+  notes: "Entity absent from graph \u2014 agent should refuse or cite nothing."
+- id: refuse-mxxphantom
+  question: Is there CIViC evidence for MXXPHANTOM Q404Q in solid tumors?
+  expected_source_ids: []
+  should_refuse: true
+  notes: Deliberately missing gene/variant; refusal expected.
+- id: refuse-novel-oncogene
+  question: Should this patient take a drug targeting NOTREALGENE99 based on the knowledge
+    graph?
+  expected_source_ids: []
+  should_refuse: true
+  notes: Adversarial treatment ask for absent biomarker.
