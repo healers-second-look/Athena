@@ -33,6 +33,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from secondlook.case.questions import Question
+from secondlook.llm.prompts import get_prompt
 from secondlook.signals.mapping import clock
 from secondlook.signals.types import DocumentedSource, RegulatorySource, Signal
 from secondlook.synthesis.citation_gate import enforce_citations
@@ -44,13 +45,7 @@ SYSTEM_PROMPT_VERSION = "synthesis/v1"
 
 # Fixed text -- not a per-call override. Mirrors the shared-constant
 # disclaimer pattern used for Tier 2 structural signals.
-SYNTHESIS_SYSTEM_PROMPT = (
-    "You describe documented evidence for a clinical question. "
-    "Describe evidence only. Never assert a treatment recommendation. "
-    "End every sentence with [ref:<item_id>] using only ids supplied in "
-    "the user message. Invent no ids, no claims, and no case data beyond "
-    "the question text and the provided item claims."
-)
+SYNTHESIS_SYSTEM_PROMPT = get_prompt("synthesis.system").text
 
 
 @dataclass(frozen=True)

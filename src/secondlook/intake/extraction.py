@@ -24,6 +24,7 @@ from secondlook.intake.models import (
     ProposedCaseEvent,
     UploadedDocument,
 )
+from secondlook.llm.prompts import get_prompt
 from secondlook.synthesis.llm_client import LLMClient
 
 LOW_CONFIDENCE_THRESHOLD = 0.7
@@ -226,29 +227,8 @@ class ClaudeExtractionBackend:
     """
 
     _PROMPTS: dict[str, str] = {
-        "pathology": (
-            "Extract structured findings from this pathology report. "
-            "Identify any of: ALTERATION_OBSERVED (gene, variant, variant_type, "
-            "assay, tested_on), BIOMARKER_MEASURED (name, value, unit, "
-            "measured_on). Return only fields explicitly stated in the text; "
-            "never infer or guess a value that is not written. " + _JSON_OUTPUT_CONTRACT
-        ),
-        "sequencing": (
-            "Extract structured findings from this sequencing/NGS report. "
-            "Identify any of: ALTERATION_OBSERVED (gene, variant, variant_type, "
-            "assay, tested_on), BIOMARKER_MEASURED (name, value, unit, "
-            "measured_on, e.g. TMB/MSI/PD-L1 if reported). Return only fields "
-            "explicitly stated in the text; never infer or guess a value that "
-            "is not written. " + _JSON_OUTPUT_CONTRACT
-        ),
-        "clinical_note": (
-            "Extract structured findings from this clinical note. Identify any "
-            "of: TREATMENT_LINE (regimen, line, action: started|stopped, "
-            "reason), DISEASE_ASSESSMENT (status: response|stable|progression, "
-            "sites, assessed_on), CLINICAL_QUESTION (text, if the note poses an "
-            "open question). Return only fields explicitly stated in the text; "
-            "never infer or guess a value that is not written. " + _JSON_OUTPUT_CONTRACT
-        ),
+        document_type: get_prompt(f"intake.{document_type}").text
+        for document_type in ("pathology", "sequencing", "clinical_note")
     }
 
     def __init__(

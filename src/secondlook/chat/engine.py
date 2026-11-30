@@ -22,15 +22,11 @@ from secondlook.chat.case_context import CaseSnapshot, describe_case
 from secondlook.chat.knowledge import describe_context, retrieve_evidence_for_turn
 from secondlook.chat.models import CONTEXT_MARKER, DEFAULT_MODEL_ID, SOURCE_MARKER, build_client
 from secondlook.chat.plugins import Turn, apply_attachments, apply_post_retrieval_attachments
+from secondlook.llm.prompts import get_prompt
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_SYSTEM = (
-    "You are Athena, a clinical evidence synthesis assistant. You ground "
-    "every claim in retrieved sources and cite them using bracketed indices "
-    "like [1], [2]. Never fabricate citations. When no source exists for a "
-    "claim, you state that explicitly."
-)
+DEFAULT_SYSTEM = get_prompt("chat.system").text
 
 # Issue #124: DEFAULT_SYSTEM above is only an instruction. Issue #107's fix
 # (SOURCE_MARKER/CONTEXT_MARKER, `models._split_prompt`) makes it
