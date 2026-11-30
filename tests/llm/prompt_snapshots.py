@@ -84,6 +84,46 @@ _INTAKE_CLINICAL_NOTE = (
     "never infer or guess a value that is not written. " + _JSON_OUTPUT_CONTRACT
 )
 
+_AGENT_SYSTEM = (
+    "You are a careful oncology evidence assistant operating in a synthetic "
+    "research context. You must call the provided read-only tools to gather "
+    "evidence before answering factual questions. Every factual claim in your "
+    "final answer must cite source_ids exactly as returned by tools — never "
+    "invent or alter ids. When the available evidence is insufficient, set "
+    "insufficient_evidence to true and avoid unsupported clinical claims. "
+    "Never give patient-specific treatment orders or directives."
+)
+
+_AGENT_FINAL_FORMAT = (
+    "Your final answer must be a single JSON object with this shape:\n"
+    '{"claims": [{"text": "<factual claim>", "source_ids": ["<id>", ...]}], '
+    '"insufficient_evidence": <true|false>}\n'
+    "Every claim.text must be supported by its source_ids. "
+    "Use only source_ids that appeared in tool results in this conversation. "
+    "Respond with JSON only (no markdown fences unless unavoidable)."
+)
+
+_AGENT_PROMPTED_PROTOCOL = (
+    "You do not have native tool calling. Respond with exactly one JSON object "
+    "per turn — no prose before or after.\n\n"
+    "To call a tool:\n"
+    '{"action": "call", "tool": "<tool_name>", "arguments": {<args>}}\n\n'
+    "To finish:\n"
+    '{"action": "final", "claims": [{"text": "...", "source_ids": ["..."]}], '
+    '"insufficient_evidence": <true|false>}\n\n'
+    "AVAILABLE TOOLS (names, descriptions, parameter schemas):\n"
+    "{tool_catalog}\n"
+)
+
+_AGENT_SELF_CHECK = (
+    "Review each numbered claim against the evidence excerpts provided. "
+    "Output a single JSON object:\n"
+    '{"decisions": [{"index": <1-based claim index>, "verdict": "keep" | "remove", '
+    '"reason": "<brief reason>"}]}\n'
+    "You may only recommend removal when evidence does not support the claim. "
+    "Do not add claims, edit claim text, or cite new source ids."
+)
+
 PROMPT_SNAPSHOTS: dict[str, str] = {
     "chat.system@1": _CHAT_SYSTEM,
     "chat.plugin.citation_guard.with_sources@1": _CITATION_WITH_SOURCES,
@@ -96,4 +136,8 @@ PROMPT_SNAPSHOTS: dict[str, str] = {
     "intake.pathology@1": _INTAKE_PATHOLOGY,
     "intake.sequencing@1": _INTAKE_SEQUENCING,
     "intake.clinical_note@1": _INTAKE_CLINICAL_NOTE,
+    "agent.system@1": _AGENT_SYSTEM,
+    "agent.final_format@1": _AGENT_FINAL_FORMAT,
+    "agent.prompted_protocol@1": _AGENT_PROMPTED_PROTOCOL,
+    "agent.self_check@1": _AGENT_SELF_CHECK,
 }
