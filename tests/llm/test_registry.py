@@ -14,6 +14,7 @@ from secondlook.llm.registry import (
     get_model,
 )
 from secondlook.llm.testing import FakeChatModel
+from secondlook.llm.trace import TracingModel
 from secondlook.llm.types import Capabilities, Message, ModelResponse, Usage
 from secondlook.synthesis.llm_client import LLMClientError
 
@@ -122,7 +123,8 @@ def test_get_model_mock_terse():
         "t": ModelProfile(name="t", adapter="mock-terse", model="mock-terse"),
     }
     model = get_model("t", profiles=profiles)
-    assert isinstance(model, PricedModel)
+    assert isinstance(model, TracingModel)
+    assert isinstance(model._inner, PricedModel)
     text = model.generate([Message.user("What is EGFR?")]).text
     assert text
 
@@ -160,4 +162,5 @@ def test_get_model_with_fallback_wraps():
         "backup": ModelProfile(name="backup", adapter="mock-terse", model="mock-terse"),
     }
     model = get_model("primary", profiles=profiles)
-    assert isinstance(model, FallbackChatModel)
+    assert isinstance(model, TracingModel)
+    assert isinstance(model._inner, FallbackChatModel)

@@ -16,6 +16,7 @@ from secondlook.llm.profiles import (
     active_profiles,
     assert_on_prem_chain_allowed,
 )
+from secondlook.llm.trace import TracingModel
 from secondlook.llm.types import (
     Capabilities,
     GenerationParams,
@@ -170,5 +171,5 @@ def get_model(
         model = FallbackChatModel(models)
 
     if cache is not None:
-        return CachedModel(model, cache, name)
-    return model
+        model = CachedModel(model, cache, name)
+    return TracingModel(model, name)
