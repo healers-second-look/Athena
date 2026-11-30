@@ -24,6 +24,8 @@ import os
 import textwrap
 from dataclasses import dataclass
 
+from secondlook.llm.compat import LegacyClientAdapter
+from secondlook.llm.profiles import ModelProfile, active_profiles, profile_file_only_names
 from secondlook.synthesis.llm_client import (
     DEFAULT_ANTHROPIC_MODEL,
     AnthropicClient,
@@ -31,6 +33,8 @@ from secondlook.synthesis.llm_client import (
     LLMClientError,
     OpenAICompatibleClient,
 )
+
+_BUILTIN_MODEL_IDS = frozenset({"mock-outline", "mock-terse", "anthropic", "openai-compatible"})
 
 
 @dataclass(frozen=True)
@@ -187,6 +191,16 @@ def _anthropic_available() -> tuple[bool, str | None]:
     return False, "ANTHROPIC_API_KEY is not set in this deployment."
 
 
+def _profile_available(profile: ModelProfile) -> tuple[bool, str | None]:
+    if profile.capabilities.on_prem:
+        return True, None
+    if not profile.api_key_env:
+        return True, None
+    if os.environ.get(profile.api_key_env):
+        return True, None
+    return False, f"{profile.api_key_env} is not set in this deployment."
+
+
 def _openai_compatible_available() -> tuple[bool, str | None]:
     missing = [
         name for name in ("ATHENA_LLM_BASE_URL", "ATHENA_LLM_MODEL") if not os.environ.get(name)
@@ -205,7 +219,12 @@ def list_models() -> list[ModelSpec]:
     """
     anthropic_ok, anthropic_why = _anthropic_available()
     openai_ok, openai_why = _openai_compatible_available()
-    return [
+    anthropic_model = (
+        DEFAULT_ANTHROPIC_MODEL
+        if not anthropic_ok
+        else (os.environ.get("ATHENA_LLM_MODEL") or DEFAULT_ANTHROPIC_MODEL)
+    )
+    specs = [
         ModelSpec(
             id="mock-outline",
             label="Athena Outline (offline)",
@@ -222,7 +241,7 @@ def list_models() -> list[ModelSpec]:
         ),
         ModelSpec(
             id="anthropic",
-            label=f"Anthropic ({DEFAULT_ANTHROPIC_MODEL if not anthropic_ok else (os.environ.get('ATHENA_LLM_MODEL') or DEFAULT_ANTHROPIC_MODEL)})",
+            label=f"Anthropic ({anthropic_model})",
             provider="anthropic",
             description="Hosted Claude via the Anthropic API.",
             available=anthropic_ok,
@@ -240,6 +259,20 @@ def list_models() -> list[ModelSpec]:
             unavailable_reason=openai_why,
         ),
     ]
+    for extra_name in sorted(profile_file_only_names()):
+        profile = active_profiles()[extra_name]
+        available, why = _profile_available(profile)
+        specs.append(
+            ModelSpec(
+                id=profile.name,
+                label=profile.model or profile.name,
+                provider=profile.adapter,
+                description=f"Profile {profile.name} from ATHENA_MODEL_PROFILES.",
+                available=available,
+                unavailable_reason=why,
+            )
+        )
+    return specs
 
 
 DEFAULT_MODEL_ID = "mock-outline"
@@ -270,6 +303,17 @@ def build_client(model_id: str) -> LLMClient:
     to Claude and is quietly served a deterministic stub would make every
     screenshot taken of it a lie.
     """
+    if model_id not in _BUILTIN_MODEL_IDS and model_id in profile_file_only_names():
+        spec = get_model_spec(model_id)
+        if spec is None:
+            known = ", ".join(s.id for s in list_models())
+            raise LLMClientError(f"unknown model {model_id!r}; known models are {known}")
+        if not spec.available:
+            raise LLMClientError(f"model {model_id!r} is not configured: {spec.unavailable_reason}")
+        from secondlook.llm.registry import get_model
+
+        return LegacyClientAdapter(get_model(model_id))
+
     spec = get_model_spec(model_id)
     if spec is None:
         known = ", ".join(s.id for s in list_models())

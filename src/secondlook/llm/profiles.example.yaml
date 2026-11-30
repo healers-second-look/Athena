@@ -1,0 +1,54 @@
+# Example model profiles for ATHENA_MODEL_PROFILES.
+# Copy and edit for your deployment; never put API keys in this file —
+# use api_key_env to name an environment variable instead.
+#
+# Load with: ATHENA_MODEL_PROFILES=/path/to/profiles.yaml
+
+profiles:
+  local-qwen:
+    adapter: openai_compatible
+    base_url: http://localhost:8000/v1
+    model: Qwen/Qwen2.5-32B-Instruct
+    capabilities:
+      tools: true
+      json_schema: true
+      on_prem: true
+      context_window: 32768
+    price_in_per_mtok: 0
+    price_out_per_mtok: 0
+
+  ollama-llama:
+    adapter: openai_compatible
+    base_url: http://127.0.0.1:11434/v1
+    model: llama3.2
+    capabilities:
+      tools: false
+      json_schema: false
+      on_prem: true
+      context_window: 8192
+    price_in_per_mtok: 0
+    price_out_per_mtok: 0
+
+  openrouter-mixtral:
+    adapter: openai_compatible
+    base_url: https://openrouter.ai/api/v1
+    model: mistralai/mixtral-8x7b-instruct
+    api_key_env: OPENROUTER_API_KEY
+    capabilities:
+      tools: true
+      json_schema: false
+      on_prem: false
+    price_in_per_mtok: 0.24
+    price_out_per_mtok: 0.24
+
+  claude:
+    adapter: anthropic
+    model: claude-sonnet-5
+    api_key_env: ANTHROPIC_API_KEY
+    capabilities:
+      tools: true
+      json_schema: true
+    price_in_per_mtok: 3.0
+    price_out_per_mtok: 15.0
+    fallback:
+      - local-qwen
