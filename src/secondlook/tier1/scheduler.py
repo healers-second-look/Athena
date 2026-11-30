@@ -203,7 +203,13 @@ def _pubmed_loader(graph, *, dry_run: bool):
 def _ctgov_loader(graph, *, dry_run: bool):
     from secondlook.tier1.ctgov_loader import run_load
 
-    return run_load(graph, dry_run=dry_run)
+    summary = run_load(graph, dry_run=dry_run)
+    if dry_run:
+        return summary
+    from secondlook.tier1.trial_linker import run_link
+
+    link_summary = run_link(graph)
+    return f"{summary.render()}\n--- trial linker ---\n{link_summary.render()}"
 
 
 LOADERS: dict[str, LoaderFn] = {

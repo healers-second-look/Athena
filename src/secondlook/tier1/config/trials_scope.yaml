@@ -30,6 +30,7 @@ synonyms:
   "3507":            # Dermatofibrosarcoma Protuberans
     - "DFSP"
   "1612":            # Breast Cancer
+    - "Breast Neoplasms"
     - "breast carcinoma"
     - "mammary carcinoma"
   "0060075":         # Estrogen-Receptor Positive Breast Cancer
