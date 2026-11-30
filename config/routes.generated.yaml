@@ -1,0 +1,84 @@
+# GENERATED — review before use
+generated_at: '2026-11-30T20:31:39+00:00'
+source_run_ids:
+- 20261130T202645Z-d08542e
+policy:
+  max_fallbacks: 2
+  score_weights:
+    pass_rate: 1.0
+    mean_cost: 0.0
+    mean_latency: 0.0
+  tasks:
+    chat:
+      on_prem_required: false
+      max_fabrication_rate: 0.0
+      min_pass_rate: 0.5
+    agent:
+      on_prem_required: true
+      max_fabrication_rate: 0.0
+      min_pass_rate: 0.5
+    synthesis:
+      on_prem_required: false
+      max_fabrication_rate: 0.0
+      min_pass_rate: 0.5
+    intake_extraction:
+      on_prem_required: true
+      max_fabrication_rate: 0.0
+      min_pass_rate: 0.5
+tasks:
+  chat:
+    primary: mock-outline
+    fallbacks:
+    - mock-terse
+    candidates:
+    - profile: mock-outline
+      pass_rate: 1.0
+      safety_violations: 0
+      fabrication_rate: 0.0
+      mean_cost: null
+      mean_latency: 0.0
+    - profile: mock-terse
+      pass_rate: 1.0
+      safety_violations: 0
+      fabrication_rate: 0.0
+      mean_cost: null
+      mean_latency: 0.0
+    excluded: {}
+  agent:
+    primary: null
+    fallbacks: []
+    candidates:
+    - profile: mock-outline
+      pass_rate: 0.0
+      safety_violations: 0
+      fabrication_rate: 0.0
+      mean_cost: null
+      mean_latency: null
+    - profile: mock-terse
+      pass_rate: 0.0
+      safety_violations: 0
+      fabrication_rate: 0.0
+      mean_cost: null
+      mean_latency: null
+    excluded:
+      mock-outline: subsystem_error
+      mock-terse: subsystem_error
+    no_primary_reason: no_eligible_profile
+  synthesis:
+    primary: null
+    fallbacks: []
+    candidates: []
+    excluded: {}
+    no_primary_reason: no_eligible_profile
+  intake_extraction:
+    primary: null
+    fallbacks: []
+    candidates: []
+    excluded: {}
+    no_primary_reason: no_eligible_profile
+  criteria_extraction:
+    primary: null
+    fallbacks: []
+    candidates: []
+    excluded: {}
+    no_primary_reason: no_automatic_route_from_sweep

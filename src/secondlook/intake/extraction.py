@@ -13,6 +13,7 @@ behind this interface interchangeably.
 from __future__ import annotations
 
 import json
+import os
 import uuid
 from typing import Protocol
 
@@ -214,11 +215,13 @@ class ClaudeExtractionBackend:
     `document_type`.
 
     Inject `llm_client=` for tests and for the harness (typically
-    `get_llm_client()`). When omitted, `.extract()` lazily constructs
-    `AnthropicClient(model=..., api_key=...)` — never at `__init__` or
-    module import, so a bare `ClaudeExtractionBackend()` stays free of
-    any SDK import. Injecting `get_llm_client()` also picks up
-    `ATHENA_LLM_PROVIDER=openai_compatible` without a second wrapper.
+    `get_llm_client()`). When omitted, `.extract()` uses
+    `get_model_for_task("intake_extraction")` if `ATHENA_MODEL_ROUTES` is
+    set; otherwise lazily constructs `AnthropicClient(model=..., api_key=...)`
+    — never at `__init__` or module import, so a bare `ClaudeExtractionBackend()`
+    stays free of any SDK import when routes are unset. Injecting
+    `get_llm_client()` also picks up `ATHENA_LLM_PROVIDER=openai_compatible`
+    without a second wrapper.
 
     Accuracy is measured by `harness/adapters/intake.py` against
     `tests/intake/fixtures/eval_set.yaml`. Confirmation before anything
@@ -247,12 +250,19 @@ class ClaudeExtractionBackend:
         if self._llm_client is not None:
             return self._llm_client
         if self._fallback_client is None:
-            from secondlook.synthesis.llm_client import AnthropicClient
+            routes_path = (os.environ.get("ATHENA_MODEL_ROUTES") or "").strip()
+            if routes_path:
+                from secondlook.llm.compat import LegacyClientAdapter
+                from secondlook.llm.routing import get_model_for_task
 
-            # Lazy: AnthropicClient itself only imports the SDK inside
-            # `.complete()`, never here. Constructing this backend with no
-            # arguments therefore still has no network/SDK dependency.
-            self._fallback_client = AnthropicClient(model=self._model, api_key=self._api_key)
+                self._fallback_client = LegacyClientAdapter(get_model_for_task("intake_extraction"))
+            else:
+                from secondlook.synthesis.llm_client import AnthropicClient
+
+                # Lazy: AnthropicClient itself only imports the SDK inside
+                # `.complete()`, never here. Constructing this backend with no
+                # arguments therefore still has no network/SDK dependency.
+                self._fallback_client = AnthropicClient(model=self._model, api_key=self._api_key)
         return self._fallback_client
 
     def extract(self, text: str, document_type: str) -> list[ExtractedEventCandidate]:
