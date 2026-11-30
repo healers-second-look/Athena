@@ -264,6 +264,70 @@ def test_unknown_case_id_notes_and_still_returns_a_turn(monkeypatch):
     assert failed.content
 
 
+def test_source_line_renders_unknown_level_when_missing(monkeypatch):
+    captured: dict[str, str] = {}
+
+    class CapturingClient:
+        model = "capturing"
+
+        def complete(self, prompt: str, *, system: str | None = None) -> str:
+            captured["prompt"] = prompt
+            return "ok"
+
+    monkeypatch.setattr("secondlook.chat.engine.build_client", lambda _mid: CapturingClient())
+    sources = [
+        {
+            "id": "civic:2",
+            "citation_index": 1,
+            "title": "BRAF V600E",
+            "summary": "s",
+            "evidence_level": None,
+            "citation_url": "https://civicdb.org/x",
+            "pmid": "2",
+        }
+    ]
+    result = run_turn("What about BRAF?", model_id="capturing", sources_override=sources)
+    assert result.sources[0]["evidence_level"] is None
+    assert "(Level unknown," in captured["prompt"]
+
+
+def test_citation_guard_system_prompt_follows_retrieval(monkeypatch):
+    captured: dict[str, str] = {}
+
+    class CapturingClient:
+        model = "capturing"
+
+        def complete(self, prompt: str, *, system: str | None = None) -> str:
+            captured["system"] = system or ""
+            return "ok"
+
+    monkeypatch.setattr("secondlook.chat.engine.build_client", lambda _mid: CapturingClient())
+    monkeypatch.setattr(
+        "secondlook.chat.engine.retrieve_evidence_for_turn",
+        lambda *args, **kwargs: list(_FAKE_SOURCES),
+    )
+    run_turn(
+        "What is EGFR T790M?",
+        model_id="capturing",
+        attachment_ids=["citation-guard"],
+    )
+    assert "CITATION GUARD: cite a retrieved source" in captured["system"]
+    assert "nothing was retrieved" not in captured["system"]
+
+    captured.clear()
+    monkeypatch.setattr(
+        "secondlook.chat.engine.retrieve_evidence_for_turn",
+        lambda *args, **kwargs: [],
+    )
+    run_turn(
+        "What is EGFR T790M?",
+        model_id="capturing",
+        attachment_ids=["citation-guard"],
+    )
+    assert "CITATION GUARD: nothing was retrieved" in captured["system"]
+    assert "cite a retrieved source" not in captured["system"]
+
+
 def test_run_turn_can_use_supplied_sources_instead_of_the_graph(monkeypatch):
     """The study's chat arm (issue #136) supplies the case's findings as the
     turn's sources; graph retrieval must not run at all."""
