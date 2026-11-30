@@ -18,6 +18,11 @@ logger = logging.getLogger(__name__)
 
 GRAPH_NAME = os.environ.get("FALKORDB_GRAPH_NAME", "secondlook_tier1")
 
+
+def _retrieval_v2_enabled() -> bool:
+    return os.environ.get("ATHENA_RETRIEVAL_V2", "").strip().lower() in {"1", "true", "yes"}
+
+
 # Named Cypher queries
 _COUNT_BY_LABEL = "MATCH (n) RETURN labels(n)[0] AS label, count(*) AS n ORDER BY n DESC"
 _DISEASES = "MATCH (d:Disease) RETURN d.name AS name, d.doid AS doid ORDER BY d.name"
@@ -277,6 +282,101 @@ RETURN a, r, b LIMIT $limit
     }
 
 
+def _evidence_to_turn_source(item, index: int) -> dict | None:
+    from secondlook.retrieval.types import Evidence
+
+    if not isinstance(item, Evidence):
+        return None
+    if item.kind not in {"evidence_item", "publication"}:
+        return None
+    if not item.citation_url and item.kind == "evidence_item":
+        return None
+
+    pmid_match = re.search(r"pubmed/(\d+)", item.citation_url or "")
+    if pmid_match:
+        pmid = pmid_match.group(1)
+    elif item.source_id.startswith("pmid:"):
+        pmid = item.source_id.split(":", 1)[1]
+    elif item.source_id.startswith("civic:"):
+        pmid = item.source_id.split(":", 1)[1]
+    else:
+        pmid = str(index)
+
+    civic_id = None
+    if item.source_id.startswith("civic:"):
+        civic_id = item.source_id.split(":", 1)[1]
+
+    return {
+        "id": item.source_id if civic_id is None else f"civic:{civic_id}",
+        "source_id": item.source_id,
+        "citation_index": index,
+        "title": item.title,
+        "gene": item.gene,
+        "variant": item.variant,
+        "drug": item.drug,
+        "disease": item.disease,
+        "evidence_level": item.evidence_level,
+        "summary": item.text or "No summary available.",
+        "citation_url": item.citation_url or "http://civicdb.org",
+        "pmid": pmid,
+    }
+
+
+def _retrieve_evidence_v2(
+    entities: dict[str, list[str]],
+    context_id: str | None,
+    *,
+    limit: int,
+    graph,
+) -> list[dict]:
+    from secondlook.retrieval import RetrievalQuery, retrieve
+
+    raw_genes = list(entities.get("genes", []))
+    raw_variants = list(entities.get("variants", []))
+
+    gene_set: list[str] = []
+    seen_genes: set[str] = set()
+    for symbol in raw_genes:
+        for candidate in (symbol, normalize_gene(symbol)):
+            if candidate not in seen_genes:
+                seen_genes.add(candidate)
+                gene_set.append(candidate)
+
+    variant_set: list[str] = []
+    seen_variants: set[str] = set()
+    for token in raw_variants:
+        for form in protein_variant_forms(token):
+            if form not in seen_variants:
+                seen_variants.add(form)
+                variant_set.append(form)
+
+    if not gene_set and not variant_set and context_id and context_id.startswith("gene:"):
+        gene_set = [context_id.split(":", 1)[1]]
+
+    if not gene_set and not variant_set:
+        return []
+
+    result = retrieve(
+        RetrievalQuery(
+            genes=tuple(gene_set),
+            variants=tuple(variant_set),
+            k=limit,
+            include_trials=False,
+        ),
+        graph=_graph(graph),
+    )
+    sources: list[dict] = []
+    index = 0
+    for item in result.evidence:
+        mapped = _evidence_to_turn_source(item, index + 1)
+        if mapped is None:
+            continue
+        index += 1
+        mapped["citation_index"] = index
+        sources.append(mapped)
+    return sources
+
+
 def retrieve_evidence_for_turn(
     entities: dict[str, list[str]],
     context_id: str | None = None,
@@ -288,6 +388,18 @@ def retrieve_evidence_for_turn(
 
     Returns a list of evidence dicts ready for `turn.sources` and prompt assembly.
     """
+    if _retrieval_v2_enabled():
+        try:
+            return _retrieve_evidence_v2(
+                entities,
+                context_id,
+                limit=limit,
+                graph=graph,
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Evidence retrieval (v2) failed: %s", exc)
+            return []
+
     sources: list[dict] = []
     try:
         handle = _graph(graph)

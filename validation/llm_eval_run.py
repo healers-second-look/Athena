@@ -68,9 +68,22 @@ from secondlook.harness.llm_eval import (  # noqa: E402
     run_eval_set,
     run_grounded_vs_ungrounded,
 )
+from secondlook.harness.retrieval_eval import (  # noqa: E402
+    render_markdown as render_retrieval_markdown,
+)
+from secondlook.harness.retrieval_eval import (  # noqa: E402
+    run_retrieval_eval,
+)
 from secondlook.synthesis.llm_client import get_llm_client  # noqa: E402
 
+try:
+    import yaml
+except ImportError:  # pragma: no cover
+    yaml = None  # type: ignore[assignment]
+
 RESULTS_PATH = REPO_ROOT / "validation" / "llm_eval_results.md"
+RETRIEVAL_RESULTS_PATH = REPO_ROOT / "validation" / "retrieval_eval_results.md"
+RETRIEVAL_GOLD_PATH = REPO_ROOT / "tests" / "harness" / "eval_sets" / "retrieval_gold.yaml"
 
 
 def run_criteria_extraction() -> EvalResult:
@@ -135,6 +148,98 @@ def run_intake_eval() -> EvalResult:
     return evaluate_intake_eval_set(llm_client=client)
 
 
+def _load_retrieval_gold() -> tuple[dict, list[dict]]:
+    if yaml is None:
+        raise RuntimeError("PyYAML is required for retrieval eval")
+    if not RETRIEVAL_GOLD_PATH.is_file():
+        raise RuntimeError(f"retrieval gold set not found at {RETRIEVAL_GOLD_PATH}")
+    payload = yaml.safe_load(RETRIEVAL_GOLD_PATH.read_text())
+    cases = list(payload.get("cases") or [])
+    return payload, cases
+
+
+def _v2_retrieve_fn(graph):
+    from secondlook.retrieval import RetrievalQuery, retrieve
+
+    def fn(query_dict: dict) -> list[str]:
+        result = retrieve(
+            RetrievalQuery(
+                genes=tuple(query_dict.get("genes") or []),
+                variants=tuple(query_dict.get("variants") or []),
+                disease=query_dict.get("disease"),
+                k=int(query_dict.get("k", 10)),
+                include_trials=bool(query_dict.get("include_trials", False)),
+            ),
+            graph=graph,
+        )
+        return [item.source_id for item in result.evidence]
+
+    return fn
+
+
+def _chat_v1_retrieve_fn(graph):
+    from secondlook.chat.knowledge import retrieve_evidence_for_turn
+
+    def fn(query_dict: dict) -> list[str]:
+        sources = retrieve_evidence_for_turn(
+            entities={
+                "genes": list(query_dict.get("genes") or []),
+                "variants": list(query_dict.get("variants") or []),
+            },
+            limit=int(query_dict.get("k", 10)),
+            graph=graph,
+        )
+        ids: list[str] = []
+        for source in sources:
+            sid = source.get("source_id")
+            if sid:
+                ids.append(str(sid))
+                continue
+            civic = source.get("id")
+            if civic:
+                ids.append(str(civic))
+                continue
+            url = source.get("citation_url")
+            if url:
+                ids.append(str(url))
+        return ids
+
+    return fn
+
+
+def run_retrieval_eval_suite(*, graph_name: str, retriever: str) -> int:
+    from secondlook.tier1.graph_connection import connect_graph
+
+    payload, cases = _load_retrieval_gold()
+    graph = connect_graph(graph_name)
+    provenance = (
+        f"Run at: {datetime.now(UTC).isoformat(timespec='seconds')}",
+        f"Graph: `{graph_name}`",
+        f"Gold graph field: `{payload.get('graph', 'unknown')}`",
+    )
+    reports = []
+    choices = ["v2", "chat_v1"] if retriever == "both" else [retriever]
+    for name in choices:
+        fn = _v2_retrieve_fn(graph) if name == "v2" else _chat_v1_retrieve_fn(graph)
+        reports.append(run_retrieval_eval(cases, fn, retriever=name))
+    RETRIEVAL_RESULTS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    RETRIEVAL_RESULTS_PATH.write_text(
+        render_retrieval_markdown(
+            reports,
+            graph=graph_name,
+            gold_path=str(RETRIEVAL_GOLD_PATH.relative_to(REPO_ROOT)),
+            provenance=provenance,
+        )
+    )
+    print(f"Wrote {RETRIEVAL_RESULTS_PATH}")
+    for report in reports:
+        print(
+            f"{report.retriever}: recall@10={report.macro_recall_at_10:.1%} "
+            f"MRR={report.macro_mrr:.3f} hit={report.hit_rate:.1%}"
+        )
+    return 0
+
+
 def run_citation_acceptance_eval() -> EvalResult:
     client = get_llm_client()
     if client is None:
@@ -176,9 +281,21 @@ def main(argv: list[str] | None = None) -> int:
             "criteria_extraction",
             "intake",
             "citation_acceptance",
+            "retrieval",
             "all",
         ],
         default="all",
+    )
+    parser.add_argument(
+        "--graph",
+        default=os.environ.get("FALKORDB_GRAPH_NAME", "secondlook_tier1"),
+        help="FalkorDB graph for --subsystem retrieval",
+    )
+    parser.add_argument(
+        "--retriever",
+        choices=["v2", "chat_v1", "both"],
+        default="both",
+        help="retriever implementation for --subsystem retrieval",
     )
     parser.add_argument(
         "--grounded-comparison",
@@ -198,6 +315,13 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     args = parser.parse_args(argv)
+
+    if args.subsystem == "retrieval":
+        try:
+            return run_retrieval_eval_suite(graph_name=args.graph, retriever=args.retriever)
+        except RuntimeError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
 
     if args.grounded_comparison and args.subsystem in {
         "criteria_extraction",
