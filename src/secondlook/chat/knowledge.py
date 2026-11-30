@@ -51,7 +51,12 @@ LIMIT $limit
 _EVIDENCE_BY_ENTITIES = """
 MATCH (g:Gene)-[:HAS_VARIANT]->(v:Variant)
 WHERE (size($genes) > 0 AND g.symbol IN $genes)
-   OR (size($genes) = 0 AND coalesce(v.hgvs_p, v.name) IN $variants)
+   OR (size($genes) = 0 AND (
+        v.name IN $variants
+        OR v.hgvs_p IN $variants
+        // CIViC stores hgvs_p with its transcript ("NP_000537.3:p.Arg273His"),
+        // so also compare the protein part on its own.
+        OR (v.hgvs_p IS NOT NULL AND split(v.hgvs_p, ':')[1] IN $variants)))
 MATCH (e:EvidenceItem)-[:SUPPORTS]->(v)
 WHERE e.citation_url IS NOT NULL
 OPTIONAL MATCH (v)-[:PREDICTS_RESPONSE_TO]->(d:Drug)

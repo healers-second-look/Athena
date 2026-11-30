@@ -2,6 +2,8 @@
 real data -- see issue #109's own reproduction, which is what this pins.
 """
 
+import os
+
 import pytest
 
 from secondlook.chat import knowledge
@@ -86,11 +88,16 @@ def evidence_graph():
     investigation. Not `secondlook_tier1` -- that one is empty; the real
     CIViC-sourced evidence used for live testing sits under `duplicate`.
     """
+    name = os.environ.get("ATHENA_TEST_EVIDENCE_GRAPH", "duplicate")
     try:
-        graph = connect_graph("duplicate")
-        graph.query("MATCH (n) RETURN n LIMIT 1")
+        graph = connect_graph(name)
+        count = graph.query("MATCH (e:EvidenceItem) RETURN count(e)").result_set[0][0]
     except Exception as exc:  # noqa: BLE001
         pytest.skip(f"no live FalkorDB with real evidence data reachable: {exc}")
+    # A missing graph name answers with zero rows rather than an error, so an
+    # absent dataset must skip here instead of failing every assertion below.
+    if not count:
+        pytest.skip(f"FalkorDB graph {name!r} has no EvidenceItem nodes")
     return graph
 
 
@@ -120,4 +127,25 @@ def test_bare_variant_with_no_gene_still_falls_back_to_variant_match(evidence_gr
         graph=evidence_graph,
     )
     assert sources, "expected the bare-variant fallback to still find TP53's own variant"
+    assert all(s["gene"] == "TP53" for s in sources)
+
+
+def test_variant_fallback_compares_protein_part_of_hgvs_p():
+    """CIViC's hgvs_p carries a transcript prefix, so the variant-only
+    fallback must also compare the protein part on its own."""
+    query = knowledge._EVIDENCE_BY_ENTITIES
+    assert "split(v.hgvs_p, ':')[1] IN $variants" in query
+    assert "v.name IN $variants" in query
+    assert "coalesce(v.hgvs_p, v.name) IN $variants" not in query
+
+
+@pytest.mark.integration
+@pytest.mark.parametrize("token", ["R273H", "p.R273H", "p.Arg273His"])
+def test_short_and_long_variant_forms_find_transcript_prefixed_variant(evidence_graph, token):
+    """TP53 R273H is stored as NP_000537.3:p.Arg273His; every common way of
+    writing it must still reach its evidence."""
+    sources = retrieve_evidence_for_turn(
+        entities={"genes": [], "variants": [token]}, graph=evidence_graph
+    )
+    assert sources, f"{token} found no evidence"
     assert all(s["gene"] == "TP53" for s in sources)
