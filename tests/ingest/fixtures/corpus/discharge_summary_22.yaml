@@ -16,11 +16,4 @@ planted_identifiers:
   category: CLINICIAN
 - value: 56 MG Road, Bengaluru, Karnataka 718122
   category: ADDRESS
-gold_events:
-- event_type: DISEASE_ASSESSMENT
-  fields:
-    status:
-      acceptable:
-      - stable
-      - Stable
-      - unknown
+gold_events: []

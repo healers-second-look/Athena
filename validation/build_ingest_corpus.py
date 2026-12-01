@@ -48,6 +48,20 @@ TEMPLATES: list[dict] = [
             {
                 "event_type": "BIOMARKER_MEASURED",
                 "fields": {
+                    "name": {"acceptable": ["ER", "Estrogen receptor"]},
+                    "value": {"acceptable": ["Positive (90%)", "Positive", "90%", 90]},
+                },
+            },
+            {
+                "event_type": "BIOMARKER_MEASURED",
+                "fields": {
+                    "name": {"acceptable": ["PR", "Progesterone receptor"]},
+                    "value": {"acceptable": ["Positive (70%)", "Positive", "70%", 70]},
+                },
+            },
+            {
+                "event_type": "BIOMARKER_MEASURED",
+                "fields": {
                     "name": {"acceptable": ["HER2", "HER-2"]},
                     "value": {"acceptable": ["1+", "1 +", 1]},
                 },
@@ -79,6 +93,13 @@ TEMPLATES: list[dict] = [
                 "fields": {
                     "gene": {"acceptable": ["TP53"]},
                     "variant": {"acceptable": ["p.Arg273His", "Arg273His", "R273H"]},
+                },
+            },
+            {
+                "event_type": "ALTERATION_OBSERVED",
+                "fields": {
+                    "gene": {"acceptable": ["PIK3CA"]},
+                    "variant": {"acceptable": ["p.Glu542Lys", "Glu542Lys", "E542K", "p.E542K"]},
                 },
             },
             {
@@ -150,14 +171,9 @@ TEMPLATES: list[dict] = [
             "TNM staging: pT2aN2M0",
             "Date of discharge: 01/11/2024",
         ],
-        "gold": [
-            {
-                "event_type": "DISEASE_ASSESSMENT",
-                "fields": {
-                    "status": {"acceptable": ["stable", "Stable", "unknown"]},
-                },
-            },
-        ],
+        # The template states staging only, no response assessment, treatment,
+        # ECOG or labs: a correct extraction produces no events.
+        "gold": [],
     },
     {
         "kind": "clinical_note",
@@ -185,6 +201,12 @@ TEMPLATES: list[dict] = [
                         "acceptable": ["carboplatin/paclitaxel", "Carboplatin + Paclitaxel"]
                     },
                     "action": {"acceptable": ["started", "continued", "ongoing"]},
+                },
+            },
+            {
+                "event_type": "DISEASE_ASSESSMENT",
+                "fields": {
+                    "status": {"acceptable": ["response", "partial response", "Partial response"]},
                 },
             },
         ],

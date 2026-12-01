@@ -138,9 +138,20 @@ def score_extraction(
                 matched_produced += 1
                 break
 
+    # Precision is measured over the fields the gold defines for each event
+    # type (e.g. name/value for a biomarker). Extra optional fields a model adds
+    # (unit, dates) are not "wrong answers" for precision; they are still
+    # checked for fabrication below, which covers every produced field.
+    # An event of a type the gold doesn't contain at all is an invented fact:
+    # all of its fields count against precision.
+    scored_keys = {(gf.event_type, gf.field) for gf in gold_fields}
+    gold_types = {gf.event_type for gf in gold_fields}
+    produced_scored = sum(
+        1 for et, field, *_ in produced if (et, field) in scored_keys or et not in gold_types
+    )
     tp = len(matched_gold)
     fn = len(gold_fields) - tp
-    fp = max(0, len(produced) - matched_produced)
+    fp = max(0, produced_scored - matched_produced)
     precision = tp / (tp + fp) if (tp + fp) else 1.0
     recall = tp / (tp + fn) if (tp + fn) else 1.0
     f1 = 2 * precision * recall / (precision + recall) if (precision + recall) else 0.0

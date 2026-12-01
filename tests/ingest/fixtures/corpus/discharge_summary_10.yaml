@@ -22,11 +22,4 @@ planted_identifiers:
   category: PAN
 - value: patient90@example.invalid
   category: EMAIL
-gold_events:
-- event_type: DISEASE_ASSESSMENT
-  fields:
-    status:
-      acceptable:
-      - stable
-      - Stable
-      - unknown
+gold_events: []

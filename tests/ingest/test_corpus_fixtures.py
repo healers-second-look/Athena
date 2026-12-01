@@ -19,7 +19,12 @@ def test_manifest_and_gold_files_parse():
     for doc in manifest["documents"]:
         gold_path = _CORPUS / f"{doc['id']}.yaml"
         gold = yaml.safe_load(gold_path.read_text(encoding="utf-8"))
-        assert gold.get("gold_events")
+        # Discharge summaries in this corpus state staging only, so the correct
+        # extraction is "no events"; every other document has gold facts.
+        if gold["document_type"] == "discharge_summary":
+            assert gold.get("gold_events") == []
+        else:
+            assert gold.get("gold_events")
         assert gold.get("planted_identifiers")
 
 

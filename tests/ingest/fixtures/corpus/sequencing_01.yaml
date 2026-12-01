@@ -25,6 +25,17 @@ gold_events:
       - p.Arg273His
       - Arg273His
       - R273H
+- event_type: ALTERATION_OBSERVED
+  fields:
+    gene:
+      acceptable:
+      - PIK3CA
+    variant:
+      acceptable:
+      - p.Glu542Lys
+      - Glu542Lys
+      - E542K
+      - p.E542K
 - event_type: BIOMARKER_MEASURED
   fields:
     name:

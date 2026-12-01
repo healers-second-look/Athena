@@ -19,6 +19,30 @@ gold_events:
   fields:
     name:
       acceptable:
+      - ER
+      - Estrogen receptor
+    value:
+      acceptable:
+      - Positive (90%)
+      - Positive
+      - 90%
+      - 90
+- event_type: BIOMARKER_MEASURED
+  fields:
+    name:
+      acceptable:
+      - PR
+      - Progesterone receptor
+    value:
+      acceptable:
+      - Positive (70%)
+      - Positive
+      - 70%
+      - 70
+- event_type: BIOMARKER_MEASURED
+  fields:
+    name:
+      acceptable:
       - HER2
       - HER-2
     value:

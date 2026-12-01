@@ -36,3 +36,10 @@ gold_events:
       - started
       - continued
       - ongoing
+- event_type: DISEASE_ASSESSMENT
+  fields:
+    status:
+      acceptable:
+      - response
+      - partial response
+      - Partial response
