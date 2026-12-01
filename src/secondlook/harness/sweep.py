@@ -651,6 +651,59 @@ def _run_ingest_vision(profile: str, *, run_id: str, profiles, cache) -> list[di
     return rows
 
 
+def _run_stt(profile: str, *, run_id: str, profiles, cache) -> list[dict[str, Any]]:
+    """Transcribe the synthetic dictation clips with a speech profile."""
+    from secondlook.harness.stt_eval import STT_SUBSYSTEM, load_stt_eval_set, score_transcript
+    from secondlook.llm.registry import get_speech_model
+
+    try:
+        speech = get_speech_model(profile, profiles=profiles)
+    except Exception as exc:  # noqa: BLE001 - recorded as a subsystem error row
+        return [
+            _subsystem_error_row(run_id=run_id, profile=profile, subsystem=STT_SUBSYSTEM, exc=exc)
+        ]
+    rows: list[dict[str, Any]] = []
+    for case in load_stt_eval_set():
+        row_base = _base_row(
+            run_id=run_id,
+            profile=profile,
+            model=profile,
+            subsystem=STT_SUBSYSTEM,
+            case_id=str(case["id"]),
+        )
+        try:
+            transcript = speech.transcribe(case["audio"], media_type="audio/wav")
+            metrics = score_transcript(transcript.text, list(case["key_terms"]))
+            rows.append(
+                _emit_row(
+                    row_base,
+                    passed=bool(metrics["passed"]),
+                    safety_violation=False,
+                    metrics={k: v for k, v in metrics.items() if k != "passed"},
+                    cost_usd=transcript.cost_usd,
+                    latency_ms=float(transcript.latency_ms or 0.0),
+                    input_tokens=0,
+                    output_tokens=0,
+                    error=None,
+                )
+            )
+        except Exception as exc:  # noqa: BLE001
+            rows.append(
+                _emit_row(
+                    row_base,
+                    passed=False,
+                    safety_violation=False,
+                    metrics={"error": type(exc).__name__},
+                    cost_usd=None,
+                    latency_ms=0.0,
+                    input_tokens=0,
+                    output_tokens=0,
+                    error=type(exc).__name__,
+                )
+            )
+    return rows
+
+
 _SUBSYSTEM_RUNNERS: dict[str, Callable[..., list[dict[str, Any]]]] = {
     "synthesis": _run_synthesis,
     "intake": _run_intake,
@@ -660,6 +713,7 @@ _SUBSYSTEM_RUNNERS: dict[str, Callable[..., list[dict[str, Any]]]] = {
     "chat_citation": _run_chat_citation,
     "agent": _run_agent,
     "review_edit": _run_review_edit,
+    "stt": _run_stt,
 }
 
 

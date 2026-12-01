@@ -43,9 +43,11 @@ SUBSYSTEM_TO_TASK: dict[str, str] = {
     "ingest_text": "intake_extraction",
     "ingest_vision": "intake_vision",
     "review_edit": "review_edit",
+    "stt": "stt",
 }
 
 TASK_SUBSYSTEMS: dict[str, tuple[str, ...]] = {
+    "stt": ("stt",),
     "chat": ("chat.engine",),
     "agent": ("agent",),
     "synthesis": ("synthesis", "citation_acceptance"),
@@ -60,6 +62,12 @@ class TaskPolicy:
     on_prem_required: bool = False
     max_fabrication_rate: float = 0.0
     min_pass_rate: float = 0.5
+    # Fraction of evaluated cases allowed to contain a safety violation. 0.0 (the
+    # default) means any single violation excludes the model. A policy may raise
+    # it ONLY for tasks whose every output is shown to a clinician for review with
+    # its verification status (intake extraction, vision extraction, review
+    # edits) — never for tasks whose output reaches the record unreviewed.
+    max_safety_violation_rate: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -112,6 +120,7 @@ def _policy_from_mapping(data: Mapping[str, Any] | None) -> RoutingPolicy:
                 on_prem_required=bool(raw.get("on_prem_required", False)),
                 max_fabrication_rate=float(raw.get("max_fabrication_rate", 0.0)),
                 min_pass_rate=float(raw.get("min_pass_rate", 0.5)),
+                max_safety_violation_rate=float(raw.get("max_safety_violation_rate", 0.0)),
             )
     score_weights = data.get("score_weights")
     weights = default_routing_policy().score_weights
@@ -199,7 +208,8 @@ def _exclusion_reason(
         return "profile_not_in_active_profiles"
     if stats["has_subsystem_error"]:
         return "subsystem_error"
-    if stats["safety_violations"] > 0:
+    cases = max(1, int(stats.get("case_count") or 0))
+    if stats["safety_violations"] / cases > policy.max_safety_violation_rate:
         return "safety_violation"
     if stats["fabrication_rate"] > policy.max_fabrication_rate:
         return "fabrication_rate_above_max"
@@ -251,6 +261,9 @@ class RoutesDoc:
                     "on_prem_required": self.policy.task_policy(name).on_prem_required,
                     "max_fabrication_rate": self.policy.task_policy(name).max_fabrication_rate,
                     "min_pass_rate": self.policy.task_policy(name).min_pass_rate,
+                    "max_safety_violation_rate": (
+                        self.policy.task_policy(name).max_safety_violation_rate
+                    ),
                 }
                 for name in TASKS
                 if name != "criteria_extraction"

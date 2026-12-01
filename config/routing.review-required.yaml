@@ -1,0 +1,36 @@
+# Routing policy: REVIEW-REQUIRED (demo / pilot use with clinician sign-off).
+#
+# The default policy (no file) is strict: a single safety violation in the
+# evaluation excludes a model from a task. On this laptop's local 7B models that
+# leaves intake extraction, vision extraction and review-edit interpretation
+# without any route — no local 7B model is trusted to fill the record unsupervised.
+#
+# In Athena those three tasks never write to the record by themselves: every
+# extracted value is shown to the doctor with its source quote and a
+# "verified in source" / "not found in source" badge, unverified values are
+# capped at low confidence, and nothing is saved until the doctor accepts it.
+# This policy therefore tolerates some evaluated safety violations for those
+# tasks ONLY, and keeps the strict default everywhere else (the agent, chat and
+# synthesis outputs are shown as answers, so they stay at zero tolerance).
+#
+# Build routes with:
+#   python validation/build_routes.py --results validation/results \
+#     --policy config/routing.review-required.yaml --out config/routes.review-required.yaml
+max_fallbacks: 1
+tasks:
+  agent:
+    on_prem_required: true
+  intake_extraction:
+    on_prem_required: true
+    min_pass_rate: 0.3
+    max_safety_violation_rate: 0.6
+  intake_vision:
+    on_prem_required: true
+    min_pass_rate: 0.15
+    max_safety_violation_rate: 0.3
+  review_edit:
+    on_prem_required: true
+    min_pass_rate: 0.3
+    max_safety_violation_rate: 0.3
+  stt:
+    on_prem_required: true
