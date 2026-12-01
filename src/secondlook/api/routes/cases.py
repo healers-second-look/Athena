@@ -8,7 +8,6 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import HTMLResponse
 
-from secondlook.api.auth import require_api_key
 from secondlook.api.brief import render_brief
 from secondlook.api.deps import (
     get_dispatch,
@@ -17,6 +16,7 @@ from secondlook.api.deps import (
     get_llm_client,
     get_store,
 )
+from secondlook.api.principal import Principal, get_principal, get_staff_store, recorded_by
 from secondlook.api.responses import changeset_for_response, first_item
 from secondlook.api.schemas import (
     AppendEventRequest,
@@ -31,6 +31,7 @@ from secondlook.query.finding_detail import get_finding_detail
 from secondlook.query.queue import get_queue
 from secondlook.query.recent_changes import get_recent_changes
 from secondlook.query.research import run_research
+from secondlook.staff.store import StaffStore
 
 router = APIRouter(prefix="/api/cases", tags=["cases"])
 
@@ -49,13 +50,41 @@ def _case_view(case) -> CaseView:
     )
 
 
+def _audit_actor(principal: Principal) -> tuple[str, str]:
+    if principal.kind == "staff" and principal.staff_id is not None:
+        return "staff", str(principal.staff_id)
+    return "service", "api_key"
+
+
 @router.post("", response_model=CaseView)
 def create_case(
     body: CreateCaseRequest,
     store: CaseStore = Depends(get_store),
-    _: None = Depends(require_api_key),
+    principal: Principal = Depends(get_principal),
+    staff_store: StaffStore = Depends(get_staff_store),
 ) -> CaseView:
     case = store.create_case(**body.model_dump())
+    kind, actor_id = _audit_actor(principal)
+    staff_store.append_audit(
+        actor_kind=kind,
+        actor_id=actor_id,
+        action="case.create",
+        case_id=case.id,
+        target_kind="case",
+        target_id=str(case.id),
+        detail=None,
+    )
+    if principal.kind == "staff" and principal.staff_id is not None:
+        staff_store.grant_case_access(case.id, principal.staff_id, role="owner")
+        staff_store.append_audit(
+            actor_kind="staff",
+            actor_id=str(principal.staff_id),
+            action="access.grant",
+            case_id=case.id,
+            target_kind="case_access",
+            target_id=str(case.id),
+            detail={"role": "owner"},
+        )
     return _case_view(case)
 
 
@@ -63,6 +92,7 @@ def create_case(
 def read_case(
     case=Depends(get_existing_case),
     store: CaseStore = Depends(get_store),
+    _: Principal = Depends(get_principal),
 ) -> CaseSummary:
     return first_item(get_case_summary(store, case.id))
 
@@ -72,7 +102,7 @@ def append_event(
     body: AppendEventRequest,
     case=Depends(get_existing_case),
     store: CaseStore = Depends(get_store),
-    _: None = Depends(require_api_key),
+    principal: Principal = Depends(get_principal),
 ) -> ChangeSetForApi:
     """Append one event, then reuse `get_recent_changes(since=None)`.
 
@@ -83,13 +113,14 @@ def append_event(
     `since=None` read could race and pick a different boundary than this
     writer expects. Accepted for a single-writer clinical-entry flow.
     """
+    rb = body.recorded_by or recorded_by(principal)
     store.append_event(
         case.id,
         event_type=body.event_type,
         payload=body.payload,
         occurred_at=body.occurred_at,
         source_document=body.source_document,
-        recorded_by=body.recorded_by,
+        recorded_by=rb,
     )
     return changeset_for_response(get_recent_changes(store, case.id, since=None))
 
@@ -99,6 +130,7 @@ def read_changes(
     case=Depends(get_existing_case),
     store: CaseStore = Depends(get_store),
     since: datetime | None = Query(default=None),
+    _: Principal = Depends(get_principal),
 ) -> ChangeSetForApi:
     return changeset_for_response(get_recent_changes(store, case.id, since=since))
 
@@ -107,7 +139,7 @@ def read_changes(
 def run_case_research(
     case=Depends(get_existing_case),
     store: CaseStore = Depends(get_store),
-    _: None = Depends(require_api_key),
+    principal: Principal = Depends(get_principal),
     graph=Depends(get_graph),
     llm_client=Depends(get_llm_client),
     dispatch_fn=Depends(get_dispatch),
@@ -118,6 +150,7 @@ def run_case_research(
     (flagged when issue #10 was scoped). Calling this twice against the
     same ChangeSet creates duplicate Question/Finding rows.
     """
+    del principal
     outcome = run_research(
         store,
         case.id,
@@ -139,6 +172,7 @@ def run_case_research(
 def read_queue(
     case=Depends(get_existing_case),
     store: CaseStore = Depends(get_store),
+    _: Principal = Depends(get_principal),
 ) -> QueueView:
     return first_item(get_queue(store, case.id))
 
@@ -147,6 +181,7 @@ def read_queue(
 def read_brief(
     case=Depends(get_existing_case),
     store: CaseStore = Depends(get_store),
+    _: Principal = Depends(get_principal),
 ) -> str:
     summary = first_item(get_case_summary(store, case.id))
     findings = []

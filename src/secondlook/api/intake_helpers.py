@@ -143,8 +143,9 @@ def accept_proposal_with_changes(
     *,
     occurred_at: datetime | None,
     graph: Any,
+    recorded_by: str | None = None,
 ) -> tuple[ProposalView, dict[str, Any]]:
-    intake.accept(proposal_id, occurred_at=occurred_at)
+    intake.accept(proposal_id, occurred_at=occurred_at, recorded_by=recorded_by)
     proposal = intake.get_proposal(proposal_id)
     assert proposal is not None
     changes = changeset_for_response(get_recent_changes(store, case_id, since=None))

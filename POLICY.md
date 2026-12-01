@@ -170,6 +170,12 @@ schema-level test that fails CI if a disallowed column is added. If
 you're contributing schema or storage code, this is a hard requirement,
 not a suggestion.
 
+Clinician **staff identity** (login email, display name, and related
+session metadata) is not patient data. It lives only in
+`secondlook.staff` and is outside `case.models.ALL_MODELS`. Patient tables
+may reference staff by opaque ids (for example `recorded_by` text), never
+by duplicating staff identity columns.
+
 ### 5.5 If you discover PHI/PII already in the repository
 
 If you find what looks like real patient data anywhere in this

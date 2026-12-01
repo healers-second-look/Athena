@@ -7,9 +7,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from secondlook.api.app import create_app
+from secondlook.api.db import get_session
 from secondlook.api.deps import get_store
+from secondlook.api.principal import get_staff_store
 
 from .fakes import InMemoryStore
+from .fakes_staff import FakeStaffStore
 
 API_KEY = "test-key-not-for-production"
 
@@ -21,6 +24,18 @@ def keyed_client(monkeypatch):
     store = InMemoryStore()
     app = create_app()
     app.dependency_overrides[get_store] = lambda: store
+    app.dependency_overrides[get_staff_store] = lambda: FakeStaffStore()
+
+    def _fake_session():
+        from unittest.mock import MagicMock
+
+        session = MagicMock()
+        try:
+            yield session
+        finally:
+            pass
+
+    app.dependency_overrides[get_session] = _fake_session
     return TestClient(app), store
 
 
@@ -41,10 +56,15 @@ def test_post_with_correct_key_succeeds(keyed_client):
     assert store.get_case(uuid.UUID(response.json()["id"])) is not None
 
 
-def test_get_does_not_require_api_key(keyed_client):
+def test_get_requires_principal_but_not_csrf(keyed_client):
     client, store = keyed_client
     case = store.create_case(label="C1", cancer_type="NSCLC")
-    response = client.get(f"/api/cases/{case.id}")
+    unauth = client.get(f"/api/cases/{case.id}")
+    assert unauth.status_code == 401
+    response = client.get(
+        f"/api/cases/{case.id}",
+        headers={"X-Athena-Api-Key": API_KEY},
+    )
     assert response.status_code == 200
 
 
