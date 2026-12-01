@@ -1,0 +1,166 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "pat-fixture",
+        "birthDate": "1980-05-14",
+        "name": [
+          {
+            "text": "Rajesh Kumar"
+          }
+        ],
+        "identifier": [
+          {
+            "value": "UHID991122"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Practitioner",
+        "id": "prac-fixture",
+        "name": [
+          {
+            "text": "Dr. Synthetic"
+          }
+        ],
+        "identifier": [
+          {
+            "value": "MRN-445566"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "cond-diabetes",
+        "code": {
+          "text": "Type 2 diabetes mellitus"
+        },
+        "clinicalStatus": {
+          "text": "active"
+        },
+        "onsetDateTime": "2020-01-01"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "cond-cancer",
+        "code": {
+          "text": "Invasive ductal carcinoma of breast"
+        },
+        "clinicalStatus": {
+          "text": "active"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-ecog",
+        "code": {
+          "text": "ECOG performance status"
+        },
+        "valueInteger": 1,
+        "effectiveDateTime": "2026-02-01",
+        "category": [
+          {
+            "coding": [
+              {
+                "code": "survey"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-her2",
+        "code": {
+          "text": "HER2 by IHC"
+        },
+        "valueString": "3+",
+        "effectiveDateTime": "2026-02-01"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-hb",
+        "code": {
+          "text": "Haemoglobin"
+        },
+        "valueQuantity": {
+          "value": 11.2,
+          "unit": "g/dL"
+        },
+        "category": [
+          {
+            "coding": [
+              {
+                "code": "laboratory"
+              }
+            ]
+          }
+        ],
+        "effectiveDateTime": "2026-02-01"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-variant",
+        "code": {
+          "text": "Genomic variant assessment"
+        },
+        "component": [
+          {
+            "code": {
+              "text": "Gene studied"
+            },
+            "valueString": "EGFR"
+          },
+          {
+            "code": {
+              "text": "Amino acid change"
+            },
+            "valueString": "p.Leu858Arg"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationStatement",
+        "id": "med-trast",
+        "status": "active",
+        "medicationCodeableConcept": {
+          "text": "Trastuzumab"
+        },
+        "effectivePeriod": {
+          "start": "2026-01-15"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "dx-ct",
+        "presentedForm": [
+          {
+            "contentType": "text/plain",
+            "data": "SW1wcmVzc2lvbjogcHVsbW9uYXJ5IG5vZHVsZXMgc3RhYmxlLiBObyBQSEkgc2hvdWxkIGFwcGVhciBpbiBleHRyYWN0cy4="
+          }
+        ]
+      }
+    }
+  ]
+}

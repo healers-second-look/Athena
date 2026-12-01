@@ -1,0 +1,20 @@
+{
+  "vendor_id": "generic",
+  "variants": [
+    {
+      "gene": "KRAS",
+      "protein_change": "G12D",
+      "variant_type": "SNV",
+      "vaf": 0.25
+    }
+  ],
+  "biomarkers": [
+    {
+      "name": "TMB",
+      "value": 8.5,
+      "unit": "mut/Mb"
+    }
+  ],
+  "tmb": 8.5,
+  "msi": "MSS"
+}

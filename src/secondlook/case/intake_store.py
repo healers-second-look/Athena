@@ -195,12 +195,20 @@ class IntakeStore:
         self,
         proposal_id: uuid.UUID,
         *,
-        occurred_at: datetime,
+        occurred_at: datetime | None = None,
         decided_by_note: str | None = None,
     ) -> CaseEvent:
+        """Commit a proposal as a case event. `occurred_at` defaults to the
+        proposal's own clinical date (`occurred_on`); one of the two is required."""
         proposal = self._session.get(ProposedEvent, proposal_id)
         if proposal is None:
             raise ValueError(f"no proposal with id {proposal_id}")
+        if occurred_at is None:
+            if not proposal.occurred_on:
+                raise ValueError(
+                    f"proposal {proposal_id} has no clinical date; pass occurred_at explicitly"
+                )
+            occurred_at = datetime.fromisoformat(proposal.occurred_on).replace(tzinfo=UTC)
         if proposal.committed_event_id is not None:
             raise ValueError(f"proposal {proposal_id} was already accepted")
         if proposal.status in {"rejected", "duplicate"}:

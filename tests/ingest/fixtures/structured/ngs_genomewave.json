@@ -1,0 +1,21 @@
+{
+  "vendor_id": "genomewave",
+  "molecularResults": {
+    "variants": [
+      {
+        "gene": "BRAF",
+        "hgvsProtein": "p.Val600Glu",
+        "vafPercent": 42,
+        "type": "SNV"
+      }
+    ],
+    "biomarkers": [
+      {
+        "analyte": "MSI",
+        "measuredValue": "MSI-H"
+      }
+    ],
+    "tmbScore": 22.0,
+    "msiCall": "MSI-H"
+  }
+}
