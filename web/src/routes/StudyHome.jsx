@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import useAsync from '../api/useAsync.js'
 import { clearStudyToken, getMe, withdraw } from '../api/studyClient.js'
@@ -25,8 +25,23 @@ export default function StudyHome() {
   const schedule = useAsync(() => getMe(), [])
   const [withdrawing, setWithdrawing] = useState(false)
   const [error, setError] = useState(null)
+  const withdrawnElsewhere = schedule.error?.status === 403
+
+  useEffect(() => {
+    // Withdrawn on another device or tab: this browser's token is no longer usable.
+    if (withdrawnElsewhere) clearStudyToken()
+  }, [withdrawnElsewhere])
 
   if (schedule.loading) return <div className="wrap"><p className="muted">Loading…</p></div>
+  if (schedule.error?.status === 403) {
+    return (
+      <div className="wrap">
+        <p className="muted" role="status">
+          You have withdrawn from this study. To ask about your data, contact the study team.
+        </p>
+      </div>
+    )
+  }
   if (schedule.error) {
     return (
       <div className="wrap">

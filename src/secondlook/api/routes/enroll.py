@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import PlainTextResponse
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from secondlook.api.auth import require_api_key
@@ -101,6 +102,23 @@ def _refuse_if_locked_out(key: str) -> None:
                 "retry_after_seconds": wait,
             },
         )
+
+
+# Leading characters that make Excel, LibreOffice or Sheets treat a cell as a
+# formula. Doctors type their own names and institutions, so an export cell
+# like "=HYPERLINK(...)" would run when the admin opens the file.
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _csv_cell(value: object) -> object:
+    """A CSV cell that a spreadsheet will show as text, never run as a formula."""
+    if isinstance(value, str) and value.startswith(_FORMULA_PREFIXES):
+        return "'" + value
+    return value
+
+
+def _write_safe_row(writer, values: list[object]) -> None:
+    writer.writerow([_csv_cell(v) for v in values])
 
 
 class EnrollCodeIn(BaseModel):
@@ -327,7 +345,15 @@ def enroll_profile(
     consent.participant_id = participant_id
     invite.participant_id = participant_id
     invite.used_at = now
-    session.flush()
+    try:
+        session.flush()
+    except IntegrityError:
+        # A second submit raced the first past the participant_id check above;
+        # the unique reviewer_index / participant_id constraint caught it.
+        session.rollback()
+        raise HTTPException(
+            status_code=409, detail="profile already created for this invite"
+        ) from None
     return EnrollTokenOut(token=mint_session_token(participant_id), participant_id=participant_id)
 
 
@@ -349,6 +375,9 @@ def enroll_resume(
     if participant is None or participant.email.lower() != body.email.strip().lower():
         record_failed_attempt(key, max_failures=max_failures)
         raise HTTPException(status_code=404, detail=GENERIC_RESUME_ERROR)
+    if participant.withdrawn_at is not None:
+        # Only reached with the right code and email, so saying why is safe.
+        raise HTTPException(status_code=403, detail="participant has withdrawn")
 
     return EnrollTokenOut(
         token=mint_session_token(participant.participant_id),
@@ -365,6 +394,8 @@ def enroll_me(
     participant = session.get(StudyParticipant, participant_id)
     if participant is None:
         raise HTTPException(status_code=401, detail="invalid or expired token")
+    if participant.withdrawn_at is not None:
+        raise HTTPException(status_code=403, detail="participant has withdrawn")
 
     pairs = schedule_for_participant(participant, loaded)
     labels = {c.case_id: c.label for c in loaded.case_set.cases}
@@ -427,7 +458,8 @@ def admin_participants_csv(
         ]
     )
     for p in rows:
-        writer.writerow(
+        _write_safe_row(
+            writer,
             [
                 p.participant_id,
                 p.reviewer_index,
@@ -443,7 +475,7 @@ def admin_participants_csv(
                 p.ai_familiarity,
                 p.created_at.isoformat(),
                 p.withdrawn_at.isoformat() if p.withdrawn_at else "",
-            ]
+            ],
         )
     return PlainTextResponse(buf.getvalue(), media_type="text/csv")
 
@@ -472,7 +504,8 @@ def admin_events_csv(
         ]
     )
     for r in rows:
-        writer.writerow(
+        _write_safe_row(
+            writer,
             [
                 str(r.id),
                 r.participant_id,
@@ -483,7 +516,7 @@ def admin_events_csv(
                 r.payload,
                 r.client_ts.isoformat(),
                 r.server_ts.isoformat(),
-            ]
+            ],
         )
     return PlainTextResponse(buf.getvalue(), media_type="text/csv")
 

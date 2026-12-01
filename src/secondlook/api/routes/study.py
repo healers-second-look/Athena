@@ -128,18 +128,10 @@ def get_study_store(session: Session = Depends(get_session)) -> StudyEventStore:
     return StudyEventStore(session)
 
 
-def require_admin_when_enrollment_locked(
-    x_athena_api_key: str | None = Header(default=None, alias=API_KEY_HEADER),
-) -> str | None:
-    """When ``STUDY_REQUIRE_ENROLLMENT`` is on, legacy schedule export needs the admin key."""
-    if enrollment_required():
-        return require_api_key(x_athena_api_key)
-    return None
-
-
 def require_api_key_when_enrollment_locked(
     x_athena_api_key: str | None = Header(default=None, alias=API_KEY_HEADER),
 ) -> str | None:
+    """Admin key required when ``STUDY_REQUIRE_ENROLLMENT`` is on (case list, legacy schedule)."""
     if enrollment_required():
         return require_api_key(x_athena_api_key)
     return None
@@ -175,13 +167,6 @@ def new_participant_schedule(reviewer_index: int, loaded: LoadedCaseSet) -> list
     return [[case_id, arm] for case_id, arm in participant_case_schedule(reviewer_index, case_ids)]
 
 
-def _participant_row(
-    participant_id: str,
-    session: Session,
-) -> StudyParticipant | None:
-    return session.get(StudyParticipant, participant_id)
-
-
 def enrolled_participant_when_required(
     authorization: str | None = Header(default=None),
     session: Session = Depends(get_session),
@@ -192,30 +177,12 @@ def enrolled_participant_when_required(
     from secondlook.api.routes.enroll import require_participant_token
 
     participant_id = require_participant_token(authorization)
-    row = _participant_row(participant_id, session)
-    if row is None:
-        raise HTTPException(status_code=401, detail="invalid or expired token")
-    if row.withdrawn_at is not None:
-        raise HTTPException(status_code=403, detail="participant has withdrawn")
-    return row
-
-
-def active_enrolled_participant(
-    authorization: str | None = Header(default=None),
-    session: Session = Depends(get_session),
-) -> str | None:
-    """Bearer token identifying the participant when enrollment is enforced."""
-    if not enrollment_required():
-        return None
-    from secondlook.api.routes.enroll import require_participant_token
-
-    participant_id = require_participant_token(authorization)
     row = session.get(StudyParticipant, participant_id)
     if row is None:
         raise HTTPException(status_code=401, detail="invalid or expired token")
     if row.withdrawn_at is not None:
         raise HTTPException(status_code=403, detail="participant has withdrawn")
-    return participant_id
+    return row
 
 
 class CaseListItem(BaseModel):
@@ -306,21 +273,12 @@ def read_case(
     case_id: str,
     arm: str = Query(...),
     loaded: LoadedCaseSet = Depends(get_case_set),
-    db: Session = Depends(get_session),
-    authorization: str | None = Header(default=None),
+    participant: StudyParticipant | None = Depends(enrolled_participant_when_required),
 ) -> StudyCaseResponse:
-    if enrollment_required():
-        from secondlook.api.routes.enroll import require_participant_token
-
-        participant_id = require_participant_token(authorization)
-        participant = _participant_row(participant_id, db)
-        if participant is None:
-            raise HTTPException(status_code=401, detail="invalid or expired token")
-        if participant.withdrawn_at is not None:
-            raise HTTPException(status_code=403, detail="participant has withdrawn")
-        schedule = schedule_for_participant(participant, loaded)
-        if not schedule_contains(schedule, case_id=case_id, arm=arm):
-            raise HTTPException(status_code=403, detail="case not in participant schedule")
+    if participant is not None and not schedule_contains(
+        schedule_for_participant(participant, loaded), case_id=case_id, arm=arm
+    ):
+        raise HTTPException(status_code=403, detail="case not in participant schedule")
     if arm not in ARMS:
         raise HTTPException(status_code=422, detail=f"arm must be one of {list(ARMS)}")
     case = next((c for c in loaded.case_set.cases if c.case_id == case_id), None)
@@ -350,7 +308,7 @@ def read_schedule(
     reviewer_index: int,
     cases_per_arm: int | None = Query(None, ge=1, le=20),
     loaded: LoadedCaseSet = Depends(get_case_set),
-    _: str | None = Depends(require_admin_when_enrollment_locked),
+    _: str | None = Depends(require_api_key_when_enrollment_locked),
 ) -> ScheduleResponse:
     """The reviewer's ordered (case, arm) list -- see study/assignment.py.
 
@@ -603,19 +561,14 @@ def write_events(
     body: StudyEventsIn,
     loaded: LoadedCaseSet = Depends(get_case_set),
     store: StudyEventStore = Depends(get_study_store),
-    token_participant: str | None = Depends(active_enrolled_participant),
-    db: Session = Depends(get_session),
+    participant: StudyParticipant | None = Depends(enrolled_participant_when_required),
 ) -> StudyEventsAccepted:
     known = {c.case_id for c in loaded.case_set.cases}
-    schedule: list[tuple[str, str]] | None = None
-    if token_participant is not None:
-        participant = _participant_row(token_participant, db)
-        if participant is not None:
-            schedule = schedule_for_participant(participant, loaded)
+    schedule = schedule_for_participant(participant, loaded) if participant is not None else None
     for event in body.events:
         if event.case_id not in known:
             raise HTTPException(status_code=422, detail=f"unknown study case {event.case_id!r}")
-        if token_participant is not None and event.participant_id != token_participant:
+        if participant is not None and event.participant_id != participant.participant_id:
             raise HTTPException(
                 status_code=403,
                 detail="participant_id does not match session token",

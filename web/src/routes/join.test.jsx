@@ -127,3 +127,33 @@ describe('Join lockout', () => {
     expect(screen.getByRole('button', { name: /continue/i })).not.toBeDisabled()
   })
 })
+
+describe('Join resume after withdrawal', () => {
+  beforeEach(() => {
+    enrollCode.mockReset()
+    enrollResume.mockReset()
+    getStudyToken.mockReturnValue('')
+  })
+
+  it('tells a withdrawn doctor they have withdrawn', async () => {
+    const used = new Error('used')
+    used.status = 409
+    enrollCode.mockRejectedValue(used)
+    const withdrawn = new Error('withdrawn')
+    withdrawn.status = 403
+    enrollResume.mockRejectedValue(withdrawn)
+
+    render(
+      <MemoryRouter>
+        <Join />
+      </MemoryRouter>,
+    )
+    fireEvent.change(screen.getByLabelText(/invite code/i), { target: { value: 'ATH-ABCD-EF' } })
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+    await waitFor(() => expect(screen.getByLabelText(/email/i)).toBeInTheDocument())
+
+    fireEvent.change(screen.getByLabelText(/email/i), { target: { value: 'pat@example.org' } })
+    fireEvent.click(screen.getByRole('button', { name: /resume/i }))
+    await waitFor(() => expect(screen.getByText(/you have withdrawn/i)).toBeInTheDocument())
+  })
+})

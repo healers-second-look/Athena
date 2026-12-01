@@ -105,6 +105,8 @@ export default function Join() {
       navigate('/study')
     } catch (err) {
       if (err.status === 429) handleTooManyAttempts(err)
+      else if (err.status === 403)
+        setError('You have withdrawn from this study. To ask about your data, contact the study team.')
       else setError('We could not resume with those details. Check your code and email.')
     } finally {
       setBusy(false)

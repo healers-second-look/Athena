@@ -37,6 +37,16 @@ Nothing here has been run against a real Railway project yet.
 
 With `STUDY_TRUSTED_IP_HEADER` set, each visitor gets 10 wrong invite codes, then waits 5 minutes (the join page shows a countdown). Without it the API may see only the proxy's address, so all doctors share one count; that shared limit is 100 wrong codes before the 5-minute wait, so one person cannot lock everyone out. Railway documents `X-Real-IP` but does not say it overwrites a client-sent value. Before setting `STUDY_TRUSTED_IP_HEADER=x-real-ip`, send a request with a fake `X-Real-IP` and confirm the stored consent IP is not the fake one.
 
+### What a restart loses
+
+Chat sessions, the 40-message cap per case and the wrong-code counts are held in the API's memory, not the database. A restart or redeploy therefore:
+
+- ends any open Athena chat: the doctor's earlier messages in that case are gone, and the case page has to be reloaded to start a new chat;
+- resets the message cap, so a doctor can send another 40 messages in the same case;
+- clears wrong-code counts and any 5-minute waits.
+
+Study answers and events are in Postgres and are not affected. So run exactly one replica (two replicas would each keep their own chats and caps), and deploy only when no doctor is mid-session.
+
 ## 2. Vercel (frontend)
 
 ```bash
@@ -72,10 +82,13 @@ curl -H "X-Athena-Api-Key: $ATHENA_API_KEY" https://<api>/api/study/admin/partic
 
 `events.csv` is pseudonymous. `participants.csv` contains identifying details, so store it separately and restrict who can see it.
 
+Any cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage return is exported with a leading `'`, so a spreadsheet shows it as text instead of running it as a formula. Strip that `'` if you need the raw value in analysis.
+
 ## Before sending to real doctors
 
 - [ ] The consent text (`docs/research/athena-vs-usual-care-consent-v0.1.md`) has been reviewed, its placeholders filled in, and ethics or institutional approval obtained. After editing, copy it to `src/secondlook/study/consent/`; a test checks the two copies match.
 - [ ] The case set has been reviewed by a clinician (`review_status: clinician_reviewed`, citations verified), and `ATHENA_STUDY_ALLOW_UNREVIEWED` has been removed.
 - [ ] Migrations have run on Postgres and one full case per arm has been completed on the deployed site, with real chat messages.
 - [ ] The chatbot model is pinned (`ATHENA_STUDY_CHAT_MODEL`, plus `ATHENA_LLM_MODEL` if used), and the model ID is recorded in the protocol.
+- [ ] The API runs one replica, and no deploy is scheduled during doctor sessions (see "What a restart loses").
 - [ ] A dry run with a test code worked end to end. Afterwards, revoke the test code and delete its rows.
