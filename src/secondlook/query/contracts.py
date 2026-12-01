@@ -19,7 +19,7 @@ class AlterationView(BaseModel):
 
 class BiomarkerView(BaseModel):
     name: str
-    value: float
+    value: float | str  # numeric readings, or categories such as "3+" / "Positive"
     unit: str | None = None
 
 

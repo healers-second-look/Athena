@@ -12,6 +12,7 @@ from enum import StrEnum
 from secondlook.case.assumptions import Finding
 from secondlook.case.evidence_state import EvidenceSnapshot
 from secondlook.case.state import CaseState, DiseaseAssessment
+from secondlook.case.values import as_number
 
 UNCHANGED_REASON = "No tracked field changed between these states."
 
@@ -94,7 +95,11 @@ def compute_diff(
         thresh = biomarker_thresholds.get(name)
         if prev is None or thresh is None:
             continue
-        if (prev.value < thresh) != (cur.value < thresh):
+        prev_num, cur_num = as_number(prev.value), as_number(cur.value)
+        if prev_num is None or cur_num is None:
+            # Categorical readings ("Positive", "3+") have no threshold to cross.
+            continue
+        if (prev_num < thresh) != (cur_num < thresh):
             changes.append(
                 Change(
                     kind=ChangeKind.BIOMARKER_SHIFT,

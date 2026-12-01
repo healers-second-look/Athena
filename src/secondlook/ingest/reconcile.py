@@ -113,6 +113,30 @@ def _normalise_lab_payload(
     return out
 
 
+_IHC_WORDS = {"zero": "0", "one": "1", "two": "2", "three": "3"}
+_IHC_SCORE = re.compile(
+    r"^(?:ihc\s*)?(?:score\s*)?([0-3]|zero|one|two|three)\s*(\+|plus)?(?:\s*\(.*\))?$", re.I
+)
+_IHC_BIOMARKERS = frozenset({"HER2"})
+
+
+def normalise_ihc_score(value: Any) -> Any:
+    """HER2-style IHC scores to one form: "0", "1+", "2+", "3+". Accepts spoken
+    and typed variants ("two plus", "2 +", "IHC 3+", "1+ (equivocal)");
+    anything else is returned unchanged."""
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int) and 0 <= value <= 3:
+        value = str(value)
+    if not isinstance(value, str):
+        return value
+    m = _IHC_SCORE.match(value.strip())
+    if not m:
+        return value
+    digit = _IHC_WORDS.get(m.group(1).lower(), m.group(1))
+    return "0" if digit == "0" else f"{digit}+"
+
+
 def normalise_draft(draft: ProposalDraft) -> ProposalDraft:
     """Return a copy with normalised genes, variants, drugs, units, biomarkers, and dates."""
     payload = dict(draft.payload)
@@ -131,6 +155,8 @@ def normalise_draft(draft: ProposalDraft) -> ProposalDraft:
     elif et == "BIOMARKER_MEASURED":
         if "name" in payload:
             payload["name"] = _normalise_biomarker_name(str(payload["name"]))
+        if payload.get("name") in _IHC_BIOMARKERS and "value" in payload:
+            payload["value"] = normalise_ihc_score(payload["value"])
         measured = payload.get("measured_on")
         if isinstance(measured, str):
             iso = _normalise_date(measured)
@@ -259,17 +285,31 @@ def reconcile(
         if not duplicate_in_batch:
             batch_kept.append(draft)
 
-    event_by_key: dict[tuple[Any, ...], CaseEvent] = {}
+    # Several events/proposals can share an identity key (e.g. HER2 reported
+    # as 1+ by one source and 3+ by another), so keep all of them per key.
+    events_by_key: dict[tuple[Any, ...], list[CaseEvent]] = {}
     for event in existing_events:
-        event_by_key[identity_key(event.payload, event.event_type)] = event
+        events_by_key.setdefault(identity_key(event.payload, event.event_type), []).append(event)
 
-    proposal_by_key: dict[tuple[Any, ...], ProposedEvent] = {}
+    proposals_by_key: dict[tuple[Any, ...], list[ProposedEvent]] = {}
     for proposal in pending_proposals:
-        proposal_by_key[identity_key(proposal.payload, proposal.event_type)] = proposal
+        proposals_by_key.setdefault(identity_key(proposal.payload, proposal.event_type), []).append(
+            proposal
+        )
 
     out: list[ReconciledDraft] = []
     dup_count = 0
     conflict_count = 0
+
+    def _conflict_fields(draft: ProposalDraft, other_payload: dict, other_type: str):
+        fields = _specific_conflict(draft, other_payload, other_type)
+        if fields is None and not _payloads_match(draft.payload, other_payload):
+            fields = sorted(
+                k
+                for k in set(draft.payload) | set(other_payload)
+                if not field_values_equal(draft.payload.get(k), other_payload.get(k))
+            )
+        return fields
 
     for draft in batch_kept:
         key = identity_key(draft)
@@ -277,45 +317,39 @@ def reconcile(
         duplicate_of: str | None = None
         conflict = draft.conflict
         payload = draft.payload
+        same_events = events_by_key.get(key, [])
+        same_proposals = proposals_by_key.get(key, [])
 
-        matched_event = event_by_key.get(key)
-        matched_proposal = proposal_by_key.get(key)
-
-        if matched_event and _payloads_match(payload, matched_event.payload):
+        # An exact match anywhere wins: the fact is already known, so it is a
+        # duplicate even if another source disagrees (that disagreement is
+        # already flagged on the existing proposal).
+        identical_event = next(
+            (e for e in same_events if _payloads_match(payload, e.payload)), None
+        )
+        identical_prop = next(
+            (p for p in same_proposals if _payloads_match(payload, p.payload)), None
+        )
+        if identical_event is not None:
             status = "duplicate"
-            duplicate_of = f"event:{matched_event.id}"
+            duplicate_of = f"event:{identical_event.id}"
             dup_count += 1
-        elif matched_proposal and _payloads_match(payload, matched_proposal.payload):
+        elif identical_prop is not None:
             status = "duplicate"
-            duplicate_of = f"proposal:{matched_proposal.id}"
+            duplicate_of = f"proposal:{identical_prop.id}"
             dup_count += 1
         else:
-            if matched_event:
-                fields = _specific_conflict(draft, matched_event.payload, matched_event.event_type)
-                if fields is None and not _payloads_match(payload, matched_event.payload):
-                    fields = sorted(
-                        k
-                        for k in set(payload) | set(matched_event.payload)
-                        if not field_values_equal(payload.get(k), matched_event.payload.get(k))
-                    )
+            for event in same_events:
+                fields = _conflict_fields(draft, event.payload, event.event_type)
                 if fields:
                     conflict = _merge_conflict(
-                        conflict, with_ref=f"event:{matched_event.id}", fields=fields
+                        conflict, with_ref=f"event:{event.id}", fields=fields
                     )
                     conflict_count += 1
-            if matched_proposal and status == "pending":
-                fields = _specific_conflict(
-                    draft, matched_proposal.payload, matched_proposal.event_type
-                )
-                if fields is None and not _payloads_match(payload, matched_proposal.payload):
-                    fields = sorted(
-                        k
-                        for k in set(payload) | set(matched_proposal.payload)
-                        if not field_values_equal(payload.get(k), matched_proposal.payload.get(k))
-                    )
+            for proposal in same_proposals:
+                fields = _conflict_fields(draft, proposal.payload, proposal.event_type)
                 if fields:
                     conflict = _merge_conflict(
-                        conflict, with_ref=f"proposal:{matched_proposal.id}", fields=fields
+                        conflict, with_ref=f"proposal:{proposal.id}", fields=fields
                     )
                     conflict_count += 1
 
@@ -331,6 +365,7 @@ __all__ = [
     "ReconcileResult",
     "ReconciledDraft",
     "normalise_draft",
+    "normalise_ihc_score",
     "normalise_regimen",
     "reconcile",
 ]

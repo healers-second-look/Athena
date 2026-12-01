@@ -19,7 +19,7 @@ from secondlook.api.schemas import (
 from secondlook.case.models import EVENT_TYPES, ProposedEvent
 from secondlook.case.payloads import PayloadError, validate_payload
 from secondlook.ingest.drafts import ProposalDraft
-from secondlook.ingest.reconcile import normalise_draft
+from secondlook.ingest.reconcile import normalise_draft, normalise_ihc_score
 from secondlook.llm.base import ChatModel
 from secondlook.llm.prompts import get_prompt
 from secondlook.llm.types import GenerationParams, Message, ModelResponse
@@ -56,7 +56,6 @@ _NUMBER_WORDS: dict[str, float] = {
     "hundred": 100,
 }
 
-_HER2_IHC = re.compile(r"^(?:ihc\s*)?([0-3])(\+)?$", re.I)
 
 ALLOWED_FIELDS: dict[str, frozenset[str]] = {
     "ALTERATION_OBSERVED": frozenset(
@@ -177,17 +176,7 @@ def _coerce_scalar(value: Any) -> Any:
 
 
 def _normalise_her2_value(value: Any) -> Any:
-    if not isinstance(value, str):
-        return value
-    text = value.strip()
-    m = _HER2_IHC.match(text.replace(" ", ""))
-    if not m:
-        return value
-    base = m.group(1)
-    plus = m.group(2)
-    if base == "0":
-        return "0"
-    return f"{base}{plus or '+'}"
+    return normalise_ihc_score(value)
 
 
 def normalise_edit_value(event_type: str, field: str, value: Any, payload: dict[str, Any]) -> Any:

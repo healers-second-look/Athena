@@ -158,3 +158,65 @@ def test_within_batch_collapse():
     b = _draft("ALTERATION_OBSERVED", {"gene": "EGFR", "variant": "L858R"})
     result = reconcile([a, b], existing_events=[], pending_proposals=[])
     assert len(result.drafts) == 1
+
+
+def _pending(payload: dict, event_type: str = "BIOMARKER_MEASURED") -> ProposedEvent:
+    return ProposedEvent(
+        id=uuid.uuid4(),
+        case_id=uuid.uuid4(),
+        document_id=uuid.uuid4(),
+        event_type=event_type,
+        payload=payload,
+        field_confidences={},
+        evidence_spans={},
+        extractor=STRUCTURED,
+        generator_version=GEN,
+        status="pending",
+        created_at=datetime.now(UTC),
+    )
+
+
+def test_duplicate_found_among_several_pending_with_same_key():
+    """HER2 is pending as 1+ (text) and 3+ (vision); re-uploading the 1+ report
+    is a duplicate of the 1+ proposal, not a fresh conflict."""
+    one, three = _pending({"name": "HER2", "value": "1+"}), _pending(
+        {"name": "HER2", "value": "3+"}
+    )
+    for order in ([one, three], [three, one]):
+        result = reconcile(
+            [_draft("BIOMARKER_MEASURED", {"name": "HER2", "value": "1+"})],
+            existing_events=[],
+            pending_proposals=order,
+        )
+        assert result.drafts[0].status == "duplicate"
+        assert result.drafts[0].duplicate_of == f"proposal:{one.id}"
+
+
+def test_conflict_lists_every_disagreeing_proposal():
+    one, three = _pending({"name": "HER2", "value": "1+"}), _pending(
+        {"name": "HER2", "value": "3+"}
+    )
+    result = reconcile(
+        [_draft("BIOMARKER_MEASURED", {"name": "HER2", "value": "2+"})],
+        existing_events=[],
+        pending_proposals=[one, three],
+    )
+    refs = set(result.drafts[0].draft.conflict["with"])
+    assert {f"proposal:{one.id}", f"proposal:{three.id}"} <= refs
+
+
+def test_ihc_scores_normalised_from_spoken_and_typed_forms():
+    from secondlook.ingest.reconcile import normalise_ihc_score
+
+    for raw, want in [
+        ("two plus", "2+"),
+        ("2 +", "2+"),
+        ("IHC 3+", "3+"),
+        ("1+ (equivocal)", "1+"),
+        ("zero", "0"),
+        (3, "3+"),
+        ("Positive", "Positive"),
+    ]:
+        assert normalise_ihc_score(raw) == want, raw
+    draft = normalise_draft(_draft("BIOMARKER_MEASURED", {"name": "HER-2", "value": "two plus"}))
+    assert draft.payload["value"] == "2+"

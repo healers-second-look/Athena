@@ -113,3 +113,29 @@ def test_lab_flag_change_silent_for_first_normal_result():
     )
     diff = compute_diff(prev, cur, (), biomarker_thresholds={})
     assert ChangeKind.LAB_FLAG_CHANGE not in {c.kind for c in diff.changes}
+
+
+def test_categorical_biomarker_values_do_not_break_thresholds():
+    from secondlook.case.assumptions import BiomarkerBelow
+
+    prev = fold_events(
+        CASE_ID, [_event("e1", "BIOMARKER_MEASURED", {"name": "Ki-67", "value": "30%"}, 1)]
+    )
+    cur = fold_events(
+        CASE_ID,
+        [
+            _event("e1", "BIOMARKER_MEASURED", {"name": "Ki-67", "value": "30%"}, 1),
+            _event("e2", "BIOMARKER_MEASURED", {"name": "Ki-67", "value": "Positive"}, 2),
+        ],
+    )
+    diff = compute_diff(prev, cur, (), biomarker_thresholds={"Ki-67": 20.0})
+    assert ChangeKind.BIOMARKER_SHIFT not in {c.kind for c in diff.changes}
+    assert BiomarkerBelow("Ki-67", 20.0).holds(cur, None) is True
+    assert BiomarkerBelow("Ki-67", 20.0).holds(prev, None) is False  # "30%" read as 30
+
+
+def test_case_summary_view_accepts_categorical_biomarkers():
+    from secondlook.query.contracts import BiomarkerView
+
+    assert BiomarkerView(name="HER2", value="3+").value == "3+"
+    assert BiomarkerView(name="Ki-67", value=30).value == 30
