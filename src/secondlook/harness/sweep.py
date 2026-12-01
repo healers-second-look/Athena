@@ -320,6 +320,7 @@ def _run_review_edit(profile: str, *, run_id: str, profiles, cache) -> list[dict
                     latency_ms=tracked.latency_ms,
                     input_tokens=tracked.usage.input_tokens,
                     output_tokens=tracked.usage.output_tokens,
+                    error=None,
                 )
             )
         except Exception as exc:  # noqa: BLE001

@@ -1,3 +1,4 @@
+# ruff: noqa: E501  (prompt text: long lines are model-facing content)
 """Ingest classification and extraction prompts (de-identified documents)."""
 
 from __future__ import annotations
@@ -105,3 +106,103 @@ for _doc_type in (
 ):
     register(Prompt(name=f"ingest.extract.{_doc_type}", version=1, text=_extract_prompt(_doc_type)))
     register(Prompt(name=f"ingest.vision.{_doc_type}", version=1, text=_vision_prompt(_doc_type)))
+
+
+# ---------------------------------------------------------------------------
+# Version 2 extraction prompts. Version 1 described the contract abstractly and
+# local 7B models (BioMistral, Qwen 2.5) misread it in the first real sweep:
+# they put the value inside "quote", left out required fields, or invented
+# event types. Version 2 adds explicit rules and a complete worked example.
+# The example is synthetic and unrelated to any evaluation document.
+# ---------------------------------------------------------------------------
+
+_EXTRACT_RULES_V2 = """Rules:
+1. Output ONE JSON object and nothing else: {"events": [ ... ]}.
+2. Each event: {"event_type": <one of the allowed types>, "occurred_at": "YYYY-MM-DD" or null, "fields": { ... }}.
+3. Inside "fields", EVERY field is its own key, and its value is an object with exactly:
+   "value" (the clean value), "confidence" (0.0-1.0), "quote" (the shortest exact text from the document that contains the value), "page" (number or null).
+4. Fill every REQUIRED field for the event type. If a required field is not in the document, do not emit that event.
+5. "quote" must be copied character-for-character from the document. "value" must appear inside "quote".
+6. Never output bracketed tokens such as [NAME] or [ID] as values: they are removed identifiers.
+7. Use only the event types and field names listed above. Do not invent new event types (no "DIAGNOSIS", "PATIENT", etc.).
+8. If there is nothing to extract, output {"events": []}.
+
+Example (synthetic, for format only):
+Document excerpt: "Immunohistochemistry (12-01-2024): ER Positive (80%). HER2: 2+ (equivocal). ECOG 1 at review."
+Output:
+{"events": [
+ {"event_type": "BIOMARKER_MEASURED", "occurred_at": "2024-01-12", "fields": {
+   "name": {"value": "ER", "confidence": 0.95, "quote": "ER Positive (80%)", "page": 1},
+   "value": {"value": "Positive (80%)", "confidence": 0.95, "quote": "ER Positive (80%)", "page": 1}}},
+ {"event_type": "BIOMARKER_MEASURED", "occurred_at": "2024-01-12", "fields": {
+   "name": {"value": "HER2", "confidence": 0.95, "quote": "HER2: 2+", "page": 1},
+   "value": {"value": "2+", "confidence": 0.95, "quote": "HER2: 2+", "page": 1}}},
+ {"event_type": "PERFORMANCE_STATUS", "occurred_at": null, "fields": {
+   "scale": {"value": "ECOG", "confidence": 0.9, "quote": "ECOG 1", "page": 1},
+   "value": {"value": 1, "confidence": 0.9, "quote": "ECOG 1", "page": 1}}}
+]}"""
+
+_FIELDS_V2: dict[str, str] = {
+    "ALTERATION_OBSERVED": "gene (required, e.g. PIK3CA), variant (required, protein change e.g. p.E542K), variant_type, assay, tested_on (YYYY-MM-DD), vaf (fraction 0-1)",
+    "BIOMARKER_MEASURED": "name (required, e.g. ER, PR, HER2, Ki-67, PD-L1, TMB, MSI), value (required, e.g. 'Positive (90%)', '1+', 30), unit, measured_on (YYYY-MM-DD)",
+    "LAB_RESULT": "analyte (required, e.g. Haemoglobin, ALT), value (required, number), unit, reference_low, reference_high, flag (low|normal|high|critical), measured_on (YYYY-MM-DD)",
+    "TREATMENT_LINE": "regimen (required, drug names), action (required: started|stopped), line (integer), reason (e.g. progression, toxicity)",
+    "DISEASE_ASSESSMENT": "status (required: response|stable|progression), modality (CT|PET-CT|MRI|X-ray|USG|bone_scan|clinical|other), recist (CR|PR|SD|PD|NE), lesion_sites (list of sites), assessed_on (YYYY-MM-DD)",
+    "PERFORMANCE_STATUS": "scale (required: ECOG|KPS), value (required: integer), assessed_on (YYYY-MM-DD)",
+    "COMORBIDITY": "condition (required), status (active|resolved|history), noted_on (YYYY-MM-DD)",
+    "CLINICAL_QUESTION": "text (required: the clinical question asked in the document)",
+}
+
+_TYPES_BY_DOC_V2: dict[str, tuple[str, ...]] = {
+    "pathology": ("BIOMARKER_MEASURED", "ALTERATION_OBSERVED", "CLINICAL_QUESTION"),
+    "sequencing": ("ALTERATION_OBSERVED", "BIOMARKER_MEASURED", "CLINICAL_QUESTION"),
+    "clinical_note": (
+        "TREATMENT_LINE",
+        "DISEASE_ASSESSMENT",
+        "PERFORMANCE_STATUS",
+        "COMORBIDITY",
+        "BIOMARKER_MEASURED",
+        "LAB_RESULT",
+        "CLINICAL_QUESTION",
+    ),
+    "lab_report": ("LAB_RESULT", "BIOMARKER_MEASURED", "CLINICAL_QUESTION"),
+    "imaging_report": ("DISEASE_ASSESSMENT", "CLINICAL_QUESTION"),
+    "discharge_summary": (
+        "TREATMENT_LINE",
+        "DISEASE_ASSESSMENT",
+        "PERFORMANCE_STATUS",
+        "COMORBIDITY",
+        "LAB_RESULT",
+        "BIOMARKER_MEASURED",
+        "CLINICAL_QUESTION",
+    ),
+}
+
+
+def _extract_prompt_v2(document_type: str, *, vision: bool = False) -> str:
+    kinds = "\n".join(f"- {t}: {_FIELDS_V2[t]}" for t in _TYPES_BY_DOC_V2[document_type])
+    source = (
+        "the attached page image(s) of a clinical document (patient identifiers are blacked out)"
+        if vision
+        else "the de-identified clinical document text"
+    )
+    page_note = " Give the page number of each quote." if vision else ""
+    return (
+        f"You extract structured facts from {source}. Document type: "
+        f"{document_type.replace('_', ' ')}. Extract only what the document states; "
+        f"never infer or add facts.{page_note}\n\n"
+        f"Allowed event types and their fields:\n{kinds}\n\n{_EXTRACT_RULES_V2}"
+    )
+
+
+for _doc_type in _TYPES_BY_DOC_V2:
+    register(
+        Prompt(name=f"ingest.extract.{_doc_type}", version=2, text=_extract_prompt_v2(_doc_type))
+    )
+    register(
+        Prompt(
+            name=f"ingest.vision.{_doc_type}",
+            version=2,
+            text=_extract_prompt_v2(_doc_type, vision=True),
+        )
+    )

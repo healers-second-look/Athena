@@ -97,9 +97,10 @@ def call_extraction_model(
 ) -> tuple[list[dict[str, Any]] | None, str, list[ModelResponse]]:
     """Call model with optional schema; one repair retry; return events or failure reason."""
     prompt = get_prompt(prompt_name)
-    params: GenerationParams | None = None
+    # Deterministic decoding: extraction should be reproducible, not creative.
+    params = GenerationParams(temperature=0.0)
     if model.capabilities.json_schema:
-        params = GenerationParams(response_schema=EXTRACTION_RESPONSE_SCHEMA)
+        params = GenerationParams(temperature=0.0, response_schema=EXTRACTION_RESPONSE_SCHEMA)
 
     user_msg = Message.user_with_images(user_body, images) if images else Message.user(user_body)
     messages = [Message.system(prompt.text), user_msg]
