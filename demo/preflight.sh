@@ -12,6 +12,8 @@ echo "Services"
 docker exec athena-test-pg pg_isready -U athena >/dev/null 2>&1 && ok "Postgres (athena-test-pg)" || bad "Postgres: docker start athena-test-pg"
 docker exec falkordb redis-cli -e GRAPH.QUERY harness_check "MATCH (t:Trial) RETURN count(t)" >/dev/null 2>&1 \
   && ok "FalkorDB harness_check graph" || bad "FalkorDB: docker start falkordb"
+docker exec falkordb redis-cli GRAPH.QUERY harness_check "MATCH (p:AccessPathway) RETURN count(p)" 2>/dev/null | grep -qE '^[1-9]' \
+  && ok "access pathways loaded" || bad "access pathways: re-run demo/reset_demo.sh"
 curl -s -o /dev/null -w '%{http_code}' http://localhost:8000/api/auth/me | grep -q 401 \
   && ok "Athena API on :8000" || bad "API: demo/run_demo_api.sh"
 curl -s -o /dev/null http://localhost:5180/ && ok "Web app on :5180" || bad "Web app: cd web && npx vite --port 5180"
@@ -19,7 +21,7 @@ curl -s http://127.0.0.1:8178/ >/dev/null 2>&1 && ok "whisper-server on :8178" |
 curl -s http://127.0.0.1:11434/api/tags >/dev/null && ok "Ollama" || bad "Ollama: open the Ollama app"
 
 echo "Warming models (first load takes a few seconds each)"
-for m in "qwen2.5:7b" "qwen2.5vl:7b"; do
+for m in "qwen2.5:7b" "qwen2.5vl:7b" "hf.co/MaziyarPanahi/BioMistral-7B-GGUF:Q4_K_M"; do
   start=$(date +%s)
   curl -s http://127.0.0.1:11434/api/generate -d "{\"model\":\"$m\",\"prompt\":\"ok\",\"stream\":false,\"options\":{\"num_predict\":1}}" >/dev/null \
     && ok "$m warm ($(( $(date +%s) - start ))s)" || bad "$m did not answer"

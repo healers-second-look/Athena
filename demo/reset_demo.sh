@@ -22,6 +22,11 @@ docker exec athena-test-pg psql -U athena -q -c "DROP DATABASE IF EXISTS athena_
 ATHENA_DATABASE_URL="$DB_URL" PYTHONPATH=src "$VENV_PY" -m alembic upgrade head >/dev/null
 echo "database athena_demo migrated"
 
+# Curated access pathways (India, US) into the demo graph. Every entry is marked
+# unreviewed and the UI says so.
+FALKORDB_GRAPH_NAME=harness_check PYTHONPATH=src "$VENV_PY" -m secondlook.tier1.access_pathway_loader >/dev/null
+echo "access pathways loaded into harness_check"
+
 if [ ! -f "$ENV_FILE" ]; then
   PW="Demo-$("$VENV_PY" -c 'import secrets; print(secrets.token_urlsafe(9))')"
   printf 'ATHENA_DEMO_EMAIL=%s\nATHENA_DEMO_PASSWORD=%s\n' "$EMAIL" "$PW" > "$ENV_FILE"
