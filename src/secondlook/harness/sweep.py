@@ -33,6 +33,20 @@ from secondlook.harness.adapters.intake import (
 from secondlook.harness.adapters.intake import (
     completion_fn as intake_completion_fn,
 )
+from secondlook.harness.adapters.review_edit import (
+    REVIEW_EDIT_PROMPT_TEMPLATE_ID,
+    REVIEW_EDIT_SUBSYSTEM,
+    score_review_edit,
+)
+from secondlook.harness.adapters.review_edit import (
+    cases_from_yaml as review_edit_cases_from_yaml,
+)
+from secondlook.harness.adapters.review_edit import (
+    completion_fn as review_edit_completion_fn,
+)
+from secondlook.harness.adapters.review_edit import (
+    load_eval_set as load_review_edit_eval_set,
+)
 from secondlook.harness.adapters.synthesis import (
     SYNTHESIS_PROMPT_TEMPLATE_ID,
     SYNTHESIS_SUBSYSTEM,
@@ -274,6 +288,57 @@ def _run_synthesis(profile: str, *, run_id: str, profiles, cache) -> list[dict[s
     )
 
 
+def _run_review_edit(profile: str, *, run_id: str, profiles, cache) -> list[dict[str, Any]]:
+    data = load_review_edit_eval_set()
+    cases = review_edit_cases_from_yaml(data)
+    tracked = _resolve_model(profile, profiles=profiles, cache=cache)
+    complete = review_edit_completion_fn(tracked)
+    rows: list[dict[str, Any]] = []
+    for case in cases:
+        tracked.reset_usage()
+        row_base = _base_row(
+            run_id=run_id,
+            profile=profile,
+            model=tracked.model_name,
+            subsystem=REVIEW_EDIT_SUBSYSTEM,
+            case_id=str(case.input["case_id"]),
+        )
+        try:
+            actual = complete(case.input)
+            passed, violations = score_review_edit(case.expected, actual, case.tolerance)
+            safety_violation = bool(actual.get("safety_violation"))
+            rows.append(
+                _emit_row(
+                    row_base,
+                    passed=passed and not safety_violation,
+                    safety_violation=safety_violation,
+                    metrics={
+                        "violations": violations,
+                        "prompt_template_id": REVIEW_EDIT_PROMPT_TEMPLATE_ID,
+                    },
+                    cost_usd=tracked.cost_usd or None,
+                    latency_ms=tracked.latency_ms,
+                    input_tokens=tracked.usage.input_tokens,
+                    output_tokens=tracked.usage.output_tokens,
+                )
+            )
+        except Exception as exc:  # noqa: BLE001
+            rows.append(
+                _emit_row(
+                    row_base,
+                    passed=False,
+                    safety_violation=False,
+                    metrics={"error": str(exc)},
+                    cost_usd=tracked.cost_usd or None,
+                    latency_ms=tracked.latency_ms,
+                    input_tokens=tracked.usage.input_tokens,
+                    output_tokens=tracked.usage.output_tokens,
+                    error=str(exc),
+                )
+            )
+    return rows
+
+
 def _run_intake(profile: str, *, run_id: str, profiles, cache) -> list[dict[str, Any]]:
     data = _load_eval_set()
     cases = _cases_from_yaml(data)
@@ -474,6 +539,7 @@ _SUBSYSTEM_RUNNERS: dict[str, Callable[..., list[dict[str, Any]]]] = {
     "citation_acceptance": _run_citation_acceptance,
     "chat_citation": _run_chat_citation,
     "agent": _run_agent,
+    "review_edit": _run_review_edit,
 }
 
 
