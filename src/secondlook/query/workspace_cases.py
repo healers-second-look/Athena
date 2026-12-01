@@ -7,11 +7,14 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Literal
 
-from sqlalchemy import and_, func, literal, or_, select, union_all
+from sqlalchemy import and_, func, or_, select, union_all
 from sqlalchemy.orm import Session
 
 from secondlook.case.models import Case, CaseEvent, ProposedEvent, SourceDocument
-from secondlook.staff.models import CaseAccess, CaseSeen
+from secondlook.case.store import CaseStore
+from secondlook.query.recent_changes import get_recent_changes
+from secondlook.staff.models import CaseAccess
+from secondlook.staff.store import StaffStore
 
 FilterKind = Literal["all", "needs_review", "new_changes"]
 
@@ -144,38 +147,13 @@ def list_cases_for_principal(
 
     unseen_counts: dict[uuid.UUID, int] = dict.fromkeys(ids, 0)
     if staff_id is not None:
-
-        def _unseen_part(model, ts_col):
-            return (
-                select(model.case_id.label("case_id"), literal(1).label("n"))
-                .where(model.case_id.in_(ids))
-                .join(
-                    CaseSeen,
-                    and_(
-                        CaseSeen.case_id == model.case_id,
-                        CaseSeen.staff_id == staff_id,
-                    ),
-                    isouter=True,
-                )
-                .where(
-                    or_(
-                        CaseSeen.seen_at.is_(None),
-                        ts_col > CaseSeen.seen_at,
-                    )
-                )
-            )
-
-        unseen_union = union_all(
-            _unseen_part(CaseEvent, CaseEvent.recorded_at),
-            _unseen_part(ProposedEvent, ProposedEvent.created_at),
-            _unseen_part(SourceDocument, SourceDocument.created_at),
-        ).subquery()
-        unseen_stmt = select(
-            unseen_union.c.case_id,
-            func.count(),
-        ).group_by(unseen_union.c.case_id)
-        for case_id, count in session.execute(unseen_stmt):
-            unseen_counts[case_id] = int(count)
+        store = CaseStore(session)
+        staff_store = StaffStore(session)
+        for case_id in ids:
+            seen_at = staff_store.get_case_seen_at(staff_id, case_id)
+            recent = get_recent_changes(store, case_id, since=seen_at)
+            if recent.items:
+                unseen_counts[case_id] = len(recent.items[0].changes)
 
     rows: list[CaseListRow] = []
     for case in cases:

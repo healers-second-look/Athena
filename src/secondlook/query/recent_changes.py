@@ -70,14 +70,19 @@ def get_recent_changes(
     if change_set is None:
         return QueryResult(empty_reason="no events recorded for this case")
 
-    changes = [
-        ChangeDescription(
-            kind=c.kind.value,
-            summary=c.summary,
-            triggering_event_id=c.triggering_event_id,
+    events = {str(e.id): e for e in store.list_events(case_id)}
+    changes = []
+    for c in change_set.changes:
+        ev = events.get(c.triggering_event_id)
+        at = ev.occurred_at if ev is not None else None
+        changes.append(
+            ChangeDescription(
+                kind=c.kind.value,
+                summary=c.summary,
+                triggering_event_id=c.triggering_event_id,
+                at=at,
+            )
         )
-        for c in change_set.changes
-    ]
     if limit is not None:
         changes = changes[:limit]
 

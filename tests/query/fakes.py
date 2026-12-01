@@ -27,6 +27,7 @@ class FakeEvent:
     occurred_at: datetime
     recorded_at: datetime
     source_document: str | None = None
+    recorded_by: str | None = None
 
 
 @dataclass

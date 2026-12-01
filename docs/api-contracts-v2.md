@@ -31,12 +31,12 @@ Every tool/query returns:
 
 See `src/secondlook/query/contracts.py`:
 
-- `CaseSummary` — case demographics, folded alterations, question counts, active finding count, plus `current_state` (alterations/biomarkers/treatments/assessments, mirroring `case/state.py`'s `CaseState`) and `timeline` (raw event list) for the frontend's dashboard (issue #101 — these two were originally missing even though the underlying `CaseState` data was already computed correctly)
+- `CaseSummary` — case demographics, folded alterations, question counts, active finding count, plus `current_state` (alterations/biomarkers/treatments/assessments, mirroring `case/state.py`'s `CaseState`) and `timeline` (raw event list) for the frontend's dashboard (issue #101 — these two were originally missing even though the underlying `CaseState` data was already computed correctly). Additive fields: `open_questions` (CLINICAL_QUESTION texts, newest first). Each fact in `current_state` and top-level `alterations` may carry optional `event_id`, `occurred_at`, and `source` (`FactSourceView`: `kind` document|doctor|service|structured, optional `document_id`, `proposal_id`, `recorded_by_kind` staff|service|extractor, `recorded_by_id`, `extractor`). `AlterationView` may include optional `vaf`.
 - `CaseView` — bare Case row returned by `POST /api/cases` (no folded state; `CaseSummary` is too heavy for creation)
 - `EvidenceItem` — one structured retrieval hit (`retrieval_mode` is `exact` or `relaxed`; semantic retrieval is not chained)
 - `TrialMatchResult` — bucketed eligibility match for one trial
 - `AccessPathway` — country-level expanded-access route after Drug identity resolution
-- `ChangeSetForApi` — **display-shaped** diff (human-readable `summary` strings). Not a field-for-field mirror of `case/diff.py`'s `ChangeSet`
+- `ChangeSetForApi` — **display-shaped** diff (human-readable `summary` strings). Not a field-for-field mirror of `case/diff.py`'s `ChangeSet`. Each `ChangeDescription` may include additive `at` (clinical `occurred_at` of the triggering event).
 - `FindingDetail` / `DecisionView` — one finding plus question text, case id, assumption descriptions, and decision history
 - `QueueView` — questions plus status counts; does not fold the event log
 

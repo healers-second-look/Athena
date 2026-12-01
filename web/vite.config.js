@@ -16,12 +16,14 @@ import react from '@vitejs/plugin-react'
 //    concept targets may be several Chrome versions behind, and the bytes
 //    saved by targeting esnext are not worth a blank screen on a device
 //    that cannot parse the bundle.
+const proxyTarget = process.env.VITE_PROXY_TARGET || 'http://localhost:8000'
+
 export default defineConfig({
   plugins: [react()],
   server: {
     proxy: {
       '/api': {
-        target: 'http://localhost:8000',
+        target: proxyTarget,
         changeOrigin: true,
       },
     },
