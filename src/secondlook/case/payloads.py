@@ -8,20 +8,155 @@ of the caller's dict).
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import Any, Literal, TypedDict
 
 _ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
+FieldKind = Literal["text", "number", "integer", "date", "enum", "list"]
+
+
+class FieldSpec(TypedDict, total=False):
+    name: str
+    kind: FieldKind
+    required: bool
+    enum: tuple[str, ...]
+    min: float
+    max: float
+    unit_hint: str
+
+
+class EventTypeSpec(TypedDict):
+    label_key: str
+    fields: list[FieldSpec]
+
+
+FIELD_SPECS: dict[str, EventTypeSpec] = {
+    "ALTERATION_OBSERVED": {
+        "label_key": "eventType.ALTERATION_OBSERVED",
+        "fields": [
+            {"name": "gene", "kind": "text", "required": True},
+            {"name": "variant", "kind": "text", "required": True},
+            {"name": "variant_type", "kind": "text", "required": False},
+            {"name": "assay", "kind": "text", "required": False},
+            {"name": "tested_on", "kind": "date", "required": False},
+            {"name": "origin", "kind": "text", "required": False},
+            {"name": "vaf", "kind": "number", "required": False, "min": 0, "max": 1},
+        ],
+    },
+    "BIOMARKER_MEASURED": {
+        "label_key": "eventType.BIOMARKER_MEASURED",
+        "fields": [
+            {"name": "name", "kind": "text", "required": True},
+            {"name": "value", "kind": "text", "required": True},
+            {"name": "unit", "kind": "text", "required": False},
+            {"name": "measured_on", "kind": "date", "required": False},
+        ],
+    },
+    "TREATMENT_LINE": {
+        "label_key": "eventType.TREATMENT_LINE",
+        "fields": [
+            {"name": "regimen", "kind": "text", "required": True},
+            {
+                "name": "action",
+                "kind": "enum",
+                "required": True,
+                "enum": ("started", "stopped"),
+            },
+            {"name": "line", "kind": "integer", "required": False, "min": 1},
+            {"name": "reason", "kind": "text", "required": False},
+        ],
+    },
+    "DISEASE_ASSESSMENT": {
+        "label_key": "eventType.DISEASE_ASSESSMENT",
+        "fields": [
+            {"name": "status", "kind": "text", "required": True},
+            {"name": "sites", "kind": "list", "required": False},
+            {"name": "assessed_on", "kind": "date", "required": False},
+            {
+                "name": "modality",
+                "kind": "enum",
+                "required": False,
+                "enum": ("CT", "PET-CT", "MRI", "X-ray", "USG", "bone_scan", "clinical", "other"),
+            },
+            {
+                "name": "recist",
+                "kind": "enum",
+                "required": False,
+                "enum": ("CR", "PR", "SD", "PD", "NE"),
+            },
+            {"name": "lesion_sites", "kind": "list", "required": False},
+        ],
+    },
+    "CLINICAL_QUESTION": {
+        "label_key": "eventType.CLINICAL_QUESTION",
+        "fields": [{"name": "text", "kind": "text", "required": True}],
+    },
+    "PERFORMANCE_STATUS": {
+        "label_key": "eventType.PERFORMANCE_STATUS",
+        "fields": [
+            {
+                "name": "scale",
+                "kind": "enum",
+                "required": True,
+                "enum": ("ECOG", "KPS"),
+            },
+            {"name": "value", "kind": "integer", "required": True, "min": 0, "max": 100},
+            {"name": "assessed_on", "kind": "date", "required": False},
+        ],
+    },
+    "LAB_RESULT": {
+        "label_key": "eventType.LAB_RESULT",
+        "fields": [
+            {"name": "analyte", "kind": "text", "required": True},
+            {"name": "value", "kind": "text", "required": True},
+            {"name": "unit", "kind": "text", "required": False, "unit_hint": "g/dL"},
+            {"name": "reference_low", "kind": "number", "required": False},
+            {"name": "reference_high", "kind": "number", "required": False},
+            {
+                "name": "flag",
+                "kind": "enum",
+                "required": False,
+                "enum": ("low", "normal", "high", "critical"),
+            },
+            {"name": "measured_on", "kind": "date", "required": False},
+            {"name": "panel", "kind": "text", "required": False},
+        ],
+    },
+    "COMORBIDITY": {
+        "label_key": "eventType.COMORBIDITY",
+        "fields": [
+            {"name": "condition", "kind": "text", "required": True},
+            {
+                "name": "status",
+                "kind": "enum",
+                "required": False,
+                "enum": ("active", "resolved", "history"),
+            },
+            {"name": "severity", "kind": "text", "required": False},
+            {"name": "noted_on", "kind": "date", "required": False},
+        ],
+    },
+}
+
+
+def _field_enum(event_type: str, field_name: str) -> frozenset[str]:
+    spec = FIELD_SPECS.get(event_type)
+    if not spec:
+        return frozenset()
+    for field in spec["fields"]:
+        if field["name"] == field_name and "enum" in field:
+            return frozenset(field["enum"])
+    return frozenset()
+
+
 _DISEASE_STATUSES = frozenset({"response", "stable", "progression"})
 # Study fixtures also use clinical phrases such as "no-evidence-of-disease".
-_DISEASE_MODALITIES = frozenset(
-    {"CT", "PET-CT", "MRI", "X-ray", "USG", "bone_scan", "clinical", "other"}
-)
-_RECIST = frozenset({"CR", "PR", "SD", "PD", "NE"})
-_LAB_FLAGS = frozenset({"low", "normal", "high", "critical"})
-_COMORBIDITY_STATUS = frozenset({"active", "resolved", "history"})
-_TREATMENT_ACTIONS = frozenset({"started", "stopped"})
-_PERFORMANCE_SCALES = frozenset({"ECOG", "KPS"})
+_DISEASE_MODALITIES = _field_enum("DISEASE_ASSESSMENT", "modality")
+_RECIST = _field_enum("DISEASE_ASSESSMENT", "recist")
+_LAB_FLAGS = _field_enum("LAB_RESULT", "flag")
+_COMORBIDITY_STATUS = _field_enum("COMORBIDITY", "status")
+_TREATMENT_ACTIONS = _field_enum("TREATMENT_LINE", "action")
+_PERFORMANCE_SCALES = _field_enum("PERFORMANCE_STATUS", "scale")
 
 
 class PayloadError(ValueError):
@@ -79,8 +214,10 @@ def _validate_alteration(payload: dict[str, Any]) -> dict[str, Any]:
         out["origin"] = _optional_str(payload, "origin")
     if "vaf" in payload and payload["vaf"] is not None:
         vaf = payload["vaf"]
-        if isinstance(vaf, bool) or not isinstance(vaf, (int, float)) or not 0 <= vaf <= 1:
-            raise PayloadError(f"{event_type}: vaf must be a fraction between 0 and 1")
+        vaf_spec = next(f for f in FIELD_SPECS[event_type]["fields"] if f["name"] == "vaf")
+        lo, hi = vaf_spec.get("min", 0), vaf_spec.get("max", 1)
+        if isinstance(vaf, bool) or not isinstance(vaf, (int, float)) or not lo <= vaf <= hi:
+            raise PayloadError(f"{event_type}: vaf must be a fraction between {lo} and {hi}")
         out["vaf"] = float(vaf)
     return out
 
@@ -251,3 +388,27 @@ def validate_payload(event_type: str, payload: dict[str, Any]) -> dict[str, Any]
     if validator is None:
         raise PayloadError(f"unknown event_type {event_type!r}")
     return validator(dict(payload))
+
+
+def event_type_schema_for_api() -> list[dict[str, Any]]:
+    """Serialisable event-type field specs for the workspace review editor."""
+    out: list[dict[str, Any]] = []
+    for event_type, spec in sorted(FIELD_SPECS.items()):
+        fields: list[dict[str, Any]] = []
+        for field in spec["fields"]:
+            row = {
+                "name": field["name"],
+                "kind": field["kind"],
+                "required": field.get("required", False),
+            }
+            if "enum" in field:
+                row["enum"] = list(field["enum"])
+            if "min" in field:
+                row["min"] = field["min"]
+            if "max" in field:
+                row["max"] = field["max"]
+            if "unit_hint" in field:
+                row["unit_hint"] = field["unit_hint"]
+            fields.append(row)
+        out.append({"event_type": event_type, "label_key": spec["label_key"], "fields": fields})
+    return out

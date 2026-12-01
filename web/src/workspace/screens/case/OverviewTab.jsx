@@ -5,6 +5,7 @@ import { Alert } from '../../components/Alert.jsx'
 import { Icon } from '../../components/Icon.jsx'
 import { t } from '../../i18n/index.js'
 import { markCaseSeen } from '../../data/useResource.js'
+import { useCaseUpload } from './CaseUploadContext.jsx'
 import { ProvenanceDrawer, SourceChip } from './ProvenanceDrawer.jsx'
 
 function FactRow({ label, value, fact, onProvenance }) {
@@ -30,6 +31,7 @@ function groupChanges(changes) {
 }
 
 export function OverviewTab({ caseId, summary, changes, onSeen }) {
+  const { openUpload } = useCaseUpload()
   const [provFact, setProvFact] = useState(null)
   const cs = summary?.current_state || {}
   const unseen = (changes?.changes || []).length > 0
@@ -41,6 +43,11 @@ export function OverviewTab({ caseId, summary, changes, onSeen }) {
 
   return (
     <div className="ws-overview">
+      <div className="ws-overview__upload">
+        <Button variant="primary" onClick={openUpload}>
+          {t('review.upload.open')}
+        </Button>
+      </div>
       {unseen ? (
         <Card className="ws-overview__changes">
           <h2 className="ws-serif">{t('overview.whatChanged')}</h2>

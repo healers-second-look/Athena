@@ -1,5 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { http, setCsrfToken, setUnauthorizedHandler, connectionStore } from './http.js'
+import {
+  bumpSessionGeneration,
+  getSessionGeneration,
+  http,
+  setCsrfToken,
+  setUnauthorizedHandler,
+  connectionStore,
+} from './http.js'
 import { AuthError, ForbiddenError, NetworkError } from './errors.js'
 
 describe('http client', () => {
@@ -25,6 +32,29 @@ describe('http client', () => {
     await http.get('/api/auth/me')
     const [, getInit] = fetch.mock.calls[1]
     expect(getInit.headers['X-CSRF-Token']).toBeUndefined()
+  })
+
+  it('ignores stale 401 after session bump', async () => {
+    const handler = vi.fn()
+    setUnauthorizedHandler(handler)
+    let finish
+    fetch.mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = () =>
+            resolve({
+              ok: false,
+              status: 401,
+              headers: { get: () => 'application/json' },
+              json: async () => ({}),
+            })
+        }),
+    )
+    const inflight = http.get('/api/cases/x')
+    bumpSessionGeneration()
+    finish()
+    await expect(inflight).rejects.toBeTruthy()
+    expect(handler).not.toHaveBeenCalled()
   })
 
   it('does not run 401 handler when silent401', async () => {

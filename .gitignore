@@ -18,6 +18,8 @@ reference_repos/
 # Third-party datasets. MdrDB in particular is licensed academic-use-only and
 # NON-TRANSFERABLE — it must never be committed or redistributed. See ISSUES.md.
 data/
+# ...but not front-end source folders that happen to be called data/.
+!web/src/workspace/data/
 MdrDB/
 *.tsv
 

@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { http, setCsrfToken, setUnauthorizedHandler } from '../api/http.js'
+import { bumpSessionGeneration, http, setCsrfToken, setUnauthorizedHandler } from '../api/http.js'
 import { signInRedirectTarget } from './authPaths.js'
 import { fetchBootstrapMe } from './sessionMe.js'
 import {
@@ -25,12 +25,14 @@ export function AuthProvider({ children }) {
 
   const applySession = useCallback((data) => {
     if (!data) return
+    bumpSessionGeneration()
     setStaff(data.staff)
     setCsrf(data.csrf_token)
     setCsrfToken(data.csrf_token)
     if (data.idle_timeout_s) setIdleTimeoutS(data.idle_timeout_s)
-    if (data.seconds_until_idle_expiry != null) setIdleSeconds(data.seconds_until_idle_expiry)
-    if (data.expires_at && data.idle_timeout_s && data.seconds_until_idle_expiry == null) {
+    if (data.seconds_until_idle_expiry != null) {
+      setIdleSeconds(data.seconds_until_idle_expiry)
+    } else if (data.idle_timeout_s) {
       setIdleSeconds(data.idle_timeout_s)
     }
   }, [])
@@ -50,16 +52,23 @@ export function AuthProvider({ children }) {
     }
   }, [applySession])
 
+  // react-router gives `navigate` a new identity on every route change, so keep
+  // it in a ref: the session bootstrap below must run once per page load, not
+  // again after sign-in navigates (re-running it reused a pre-sign-in 401 and
+  // signed the doctor straight back out).
+  const navigateRef = useRef(navigate)
+  navigateRef.current = navigate
+
   useEffect(() => {
     setUnauthorizedHandler(() => {
       const target = signInRedirectTarget(window.location.pathname)
       if (!target) return
-      navigate(target, { replace: true })
+      navigateRef.current(target, { replace: true })
     })
     refreshMe({ bootstrap: true })
       .catch(() => {})
       .finally(() => setLoading(false))
-  }, [navigate, refreshMe])
+  }, [refreshMe])
 
   useEffect(() => {
     if (!staff || idleSeconds == null) return
@@ -97,9 +106,13 @@ export function AuthProvider({ children }) {
     } catch {
       /* ignore */
     }
+    bumpSessionGeneration()
     setStaff(null)
     setCsrf(null)
     setCsrfToken(null)
+    setIdleSeconds(null)
+    warned.current = false
+    setIdleWarningOpen(false)
     navigate('/w/signed-out', { replace: true })
   }, [navigate])
 

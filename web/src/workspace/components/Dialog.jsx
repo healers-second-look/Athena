@@ -18,7 +18,16 @@ function trapFocus(container, evt) {
   }
 }
 
-export function Dialog({ open, title, body, onConfirm, onCancel, confirmLabel, cancelLabel }) {
+export function Dialog({
+  open,
+  title,
+  body,
+  children,
+  onConfirm,
+  onCancel,
+  confirmLabel,
+  cancelLabel,
+}) {
   const ref = useRef(null)
   const restore = useRef(null)
 
@@ -51,7 +60,7 @@ export function Dialog({ open, title, body, onConfirm, onCancel, confirmLabel, c
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="ws-dialog-title">{title}</h2>
-        <p className="ws-muted">{body}</p>
+        {children || (body ? <p className="ws-muted">{body}</p> : null)}
         <div className="ws-dialog__actions">
           <Button variant="ghost" onClick={onCancel} type="button">
             {cancelLabel || t('button.cancel')}
