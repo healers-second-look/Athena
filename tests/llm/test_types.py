@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from secondlook.llm.types import GenerationParams, Message, Usage
+from secondlook.llm.types import GenerationParams, ImagePart, Message, Usage
 
 
 def test_message_tool_requires_tool_call_id():
@@ -38,3 +38,9 @@ def test_message_classmethod_helpers():
     assert Message.system("s").role == "system"
     assert Message.user("u").role == "user"
     assert Message.assistant("a").role == "assistant"
+
+
+def test_image_part_sha256_hex():
+    data = b"pixels"
+    part = ImagePart(data, "image/png")
+    assert len(part.sha256()) == 64

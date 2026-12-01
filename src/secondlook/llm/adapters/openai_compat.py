@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import time
@@ -11,7 +12,7 @@ from typing import Any
 import httpx
 
 from secondlook.http_retry import with_retry
-from secondlook.llm.base import check_request_supported
+from secondlook.llm.base import check_messages_supported
 from secondlook.llm.types import (
     Capabilities,
     GenerationParams,
@@ -79,6 +80,17 @@ def _message_to_openai(msg: Message) -> dict[str, Any]:
             "tool_call_id": msg.tool_call_id,
             "content": msg.content,
         }
+    if msg.role == "user" and msg.images:
+        content: list[dict[str, Any]] = [{"type": "text", "text": msg.content}]
+        for img in msg.images:
+            b64 = base64.standard_b64encode(img.data).decode("ascii")
+            content.append(
+                {
+                    "type": "image_url",
+                    "image_url": {"url": f"data:{img.media_type};base64,{b64}"},
+                }
+            )
+        return {"role": "user", "content": content}
     return {"role": msg.role, "content": msg.content}
 
 
@@ -243,7 +255,7 @@ class OpenAICompatibleChatModel:
         params: GenerationParams | None = None,
         tools: Sequence[ToolSpec] | None = None,
     ) -> ModelResponse:
-        check_request_supported(self.capabilities, params, tools)
+        check_messages_supported(self.capabilities, messages, params, tools)
         body = _build_request_body(self.model, messages, params=params, tools=tools)
         url = f"{self.base_url}/chat/completions"
         headers = self._headers()

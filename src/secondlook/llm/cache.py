@@ -22,8 +22,17 @@ from secondlook.llm.types import (
 
 
 def _msg_to_dict(message: Message) -> dict[str, Any]:
-    data = dataclasses.asdict(message)
-    data["tool_calls"] = [dataclasses.asdict(tc) for tc in message.tool_calls]
+    data: dict[str, Any] = {
+        "role": message.role,
+        "content": message.content,
+        "tool_calls": [dataclasses.asdict(tc) for tc in message.tool_calls],
+        "tool_call_id": message.tool_call_id,
+        "name": message.name,
+    }
+    if message.images:
+        data["images"] = [
+            {"media_type": img.media_type, "sha256": img.sha256()} for img in message.images
+        ]
     return data
 
 

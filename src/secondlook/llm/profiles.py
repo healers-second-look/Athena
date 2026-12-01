@@ -6,13 +6,15 @@ import ipaddress
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import urlparse
 
 import yaml
 
 from secondlook.llm.types import Capabilities
 from secondlook.synthesis.llm_client import DEFAULT_ANTHROPIC_MODEL
+
+ProfileKind = Literal["chat", "speech"]
 
 KNOWN_ADAPTERS = frozenset({"openai_compatible", "anthropic", "mock-outline", "mock-terse"})
 _FORBIDDEN_SECRET_KEYS = frozenset({"api_key", "key", "token", "password"})
@@ -33,6 +35,8 @@ class ModelProfile:
     capabilities: Capabilities = field(default_factory=Capabilities)
     price_in_per_mtok: float | None = None
     price_out_per_mtok: float | None = None
+    price_per_minute: float | None = None
+    kind: ProfileKind = "chat"
     fallback: tuple[str, ...] = ()
     allow_offprem_fallback: bool = False
     timeout_s: float | None = None
@@ -48,6 +52,7 @@ def _capabilities_from_mapping(raw: dict[str, Any] | None) -> Capabilities:
         streaming=bool(raw.get("streaming", False)),
         context_window=raw.get("context_window"),
         on_prem=bool(raw.get("on_prem", False)),
+        vision=bool(raw.get("vision", False)),
     )
 
 
@@ -66,6 +71,16 @@ def _parse_profile(name: str, raw: dict[str, Any]) -> ModelProfile:
     if adapter not in KNOWN_ADAPTERS:
         raise ProfileConfigError(
             f"profile {name!r}: unknown adapter {adapter!r}; known: {sorted(KNOWN_ADAPTERS)}"
+        )
+    kind_raw = raw.get("kind", "chat")
+    if kind_raw not in {"chat", "speech"}:
+        raise ProfileConfigError(
+            f"profile {name!r}: kind must be 'chat' or 'speech', got {kind_raw!r}"
+        )
+    kind: ProfileKind = kind_raw
+    if kind == "speech" and adapter != "openai_compatible":
+        raise ProfileConfigError(
+            f"profile {name!r}: speech profiles require adapter openai_compatible"
         )
     if adapter == "openai_compatible":
         if not raw.get("base_url") or not raw.get("model"):
@@ -88,6 +103,8 @@ def _parse_profile(name: str, raw: dict[str, Any]) -> ModelProfile:
         capabilities=_capabilities_from_mapping(raw.get("capabilities")),
         price_in_per_mtok=raw.get("price_in_per_mtok"),
         price_out_per_mtok=raw.get("price_out_per_mtok"),
+        price_per_minute=raw.get("price_per_minute"),
+        kind=kind,
         fallback=fallback,
         allow_offprem_fallback=bool(raw.get("allow_offprem_fallback", False)),
         timeout_s=raw.get("timeout_s"),

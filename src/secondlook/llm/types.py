@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import hashlib
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
 Role = Literal["system", "user", "assistant", "tool"]
+
+_ALLOWED_IMAGE_MEDIA = frozenset({"image/png", "image/jpeg", "image/webp"})
 
 
 @dataclass(frozen=True)
@@ -16,16 +19,37 @@ class ToolCall:
 
 
 @dataclass(frozen=True)
+class ImagePart:
+    """Raw image bytes for vision-capable chat models."""
+
+    data: bytes
+    media_type: str
+
+    def __post_init__(self) -> None:
+        if self.media_type not in _ALLOWED_IMAGE_MEDIA:
+            raise ValueError(
+                f"unsupported image media_type {self.media_type!r}; "
+                f"allowed: {sorted(_ALLOWED_IMAGE_MEDIA)}"
+            )
+
+    def sha256(self) -> str:
+        return hashlib.sha256(self.data).hexdigest()
+
+
+@dataclass(frozen=True)
 class Message:
     role: Role
     content: str = ""
     tool_calls: tuple[ToolCall, ...] = ()
     tool_call_id: str | None = None
     name: str | None = None
+    images: tuple[ImagePart, ...] = ()
 
     def __post_init__(self) -> None:
         if self.role == "tool" and not self.tool_call_id:
             raise ValueError("tool messages require tool_call_id")
+        if self.images and self.role != "user":
+            raise ValueError("only user messages may carry images")
 
     @classmethod
     def system(cls, text: str) -> Message:
@@ -34,6 +58,10 @@ class Message:
     @classmethod
     def user(cls, text: str) -> Message:
         return cls(role="user", content=text)
+
+    @classmethod
+    def user_with_images(cls, text: str, images: tuple[ImagePart, ...]) -> Message:
+        return cls(role="user", content=text, images=images)
 
     @classmethod
     def assistant(
@@ -101,3 +129,4 @@ class Capabilities:
     streaming: bool = False
     context_window: int | None = None
     on_prem: bool = False
+    vision: bool = False

@@ -29,6 +29,28 @@ profiles:
     price_in_per_mtok: 0
     price_out_per_mtok: 0
 
+  ollama-qwen-vl:
+    adapter: openai_compatible
+    base_url: http://127.0.0.1:11434/v1
+    model: qwen2.5vl:7b
+    capabilities:
+      tools: false
+      json_schema: false
+      vision: true
+      on_prem: true
+      context_window: 32768
+    price_in_per_mtok: 0
+    price_out_per_mtok: 0
+
+  local-whisper:
+    kind: speech
+    adapter: openai_compatible
+    base_url: http://127.0.0.1:8080/v1
+    model: whisper-1
+    capabilities:
+      on_prem: true
+    price_per_minute: 0
+
   openrouter-mixtral:
     adapter: openai_compatible
     base_url: https://openrouter.ai/api/v1

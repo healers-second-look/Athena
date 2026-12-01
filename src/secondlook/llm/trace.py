@@ -16,9 +16,10 @@ from pathlib import Path
 from typing import Literal, Protocol
 
 from secondlook.llm.base import ChatModel
+from secondlook.llm.speech import SpeechModel, Transcript
 from secondlook.llm.types import GenerationParams, Message, ModelResponse, ToolSpec
 
-SpanKind = Literal["llm", "tool", "retrieval", "check", "agent"]
+SpanKind = Literal["llm", "tool", "retrieval", "check", "agent", "stt"]
 AttrValue = str | int | float | bool | None
 _MAX_ATTR_STR = 200
 
@@ -195,11 +196,15 @@ class TracingModel:
             return self._inner.generate(messages, params=params, tools=tools)
 
         tools_names = ",".join(t.name for t in tools) if tools else ""
+        n_images = sum(len(m.images) for m in messages)
+        image_bytes = sum(len(img.data) for m in messages for img in m.images)
         attrs: dict[str, AttrValue] = {
             "profile": self._profile_name,
             "n_messages": len(messages),
             "messages_sha": _messages_sha(messages),
             "tools": tools_names,
+            "n_images": n_images,
+            "image_bytes": image_bytes,
         }
         prompt_id = _prompt_id.get()
         if prompt_id:
@@ -218,5 +223,45 @@ class TracingModel:
                     cost_usd=response.cost_usd if response.cost_usd is not None else 0.0,
                     latency_ms=response.latency_ms if response.latency_ms is not None else 0.0,
                     finish_reason=response.finish_reason or "",
+                )
+            return response
+
+
+class TracingSpeechModel:
+    """Wraps a SpeechModel and records an stt span per transcribe() when tracing is active."""
+
+    def __init__(self, inner: SpeechModel, profile_name: str) -> None:
+        self._inner = inner
+        self._profile_name = profile_name
+
+    def transcribe(
+        self,
+        audio: bytes,
+        *,
+        media_type: str,
+        language: str | None = None,
+        prompt: str | None = None,
+    ) -> Transcript:
+        if _current_trace.get() is None:
+            return self._inner.transcribe(
+                audio, media_type=media_type, language=language, prompt=prompt
+            )
+
+        attrs: dict[str, AttrValue] = {
+            "profile": self._profile_name,
+            "audio_bytes": len(audio),
+        }
+        with span("stt", "transcribe", **attrs) as active:
+            try:
+                response = self._inner.transcribe(
+                    audio, media_type=media_type, language=language, prompt=prompt
+                )
+            except BaseException:
+                raise
+            if active is not None:
+                set_attributes(
+                    duration_s=response.duration_s if response.duration_s is not None else 0.0,
+                    latency_ms=response.latency_ms if response.latency_ms is not None else 0.0,
+                    cost_usd=response.cost_usd if response.cost_usd is not None else 0.0,
                 )
             return response
