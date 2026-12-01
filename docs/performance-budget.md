@@ -82,6 +82,21 @@ should be read as clearing it for one. Issue #60 tracks the access control that
 would be required first, and it exists because someone will eventually point one
 of these at a non-loopback interface.
 
+## Client bundle — Doctor workspace (`/w/*`)
+
+The doctor workspace targets **desktop browsers on normal connections**, not the
+3G-phone constraint above. Measured from `npm run build && npm run budget`:
+
+| Budget | Limit (gzip) |
+|---|---|
+| Initial JS (entry + vendor) | ≤ 300 KB |
+| Each lazy-loaded route chunk | ≤ 150 KB |
+| CSS (total bundle) | ≤ 60 KB |
+
+Legacy `/chat`, `/study`, and fixture-backed case routes remain in the main entry
+chunk; their styling still shares `tokens.css` with chat. Server-rendered Finding
+Detail and Brief pages keep the **14 KB/page** budget in Python — unchanged.
+
 ## Client bundle — Dashboard and Research Queue
 
 These two are interactive and stay a client app, per `IMPLEMENTATION_PLAN.md`

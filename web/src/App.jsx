@@ -7,12 +7,14 @@ import StudyRunner from './routes/StudyRunner.jsx'
 import ChatLanding from './routes/ChatLanding.jsx'
 import ChatInterface from './routes/ChatInterface.jsx'
 import { DEMO_CASE_ID, isFixtureBacked } from './api/client.js'
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
+const WorkspaceApp = lazy(() => import('./workspace/WorkspaceApp.jsx'))
 
 export default function App() {
   const location = useLocation()
   const isChat = location.pathname.startsWith('/chat')
   const isStudy = location.pathname.startsWith('/study')
+  const isWorkspace = location.pathname.startsWith('/w')
 
   // Toggle body class for chat-specific styles
   useEffect(() => {
@@ -20,8 +22,8 @@ export default function App() {
   }, [isChat])
 
   return (
-    <div className={isChat || isStudy ? '' : 'wrap'}>
-      {!isChat && !isStudy && isFixtureBacked() ? (
+    <div className={isChat || isStudy || isWorkspace ? '' : 'wrap'}>
+      {!isChat && !isStudy && !isWorkspace && isFixtureBacked() ? (
         <p className="nojs-note">
           Fixture-backed: Subsystem L (the REST API, issue #13) is not wired in.
           Set <code>VITE_API_BASE</code> to point these screens at a live API.
@@ -38,6 +40,14 @@ export default function App() {
         <Route path="/chat/:id" element={<ChatInterface />} />
         {/* Diff-first evaluation study (issue #136) -- needs ATHENA_STUDY_ENABLED on the API */}
         <Route path="/study/:reviewerIndex" element={<StudyRunner />} />
+        <Route
+          path="/w/*"
+          element={
+            <Suspense fallback={<div className="wrap" aria-busy="true" style={{ padding: 24 }} />}>
+              <WorkspaceApp />
+            </Suspense>
+          }
+        />
         <Route path="*" element={<NotFound />} />
       </Routes>
     </div>

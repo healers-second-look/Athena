@@ -1,0 +1,151 @@
+/* Shared design tokens — single source for chat + doctor workspace */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:wght@400;500;600&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap');
+
+:root,
+[data-theme='light'] {
+  --sage: #7fa98f;
+  --sage-deep: #5d826c;
+  --sage-dark: #3f6750;
+  --sage-light: #c1edd0;
+  --sage-wash: #c1edd020;
+
+  --periwinkle: #9db2d6;
+  --periwinkle-light: #c4d1e5;
+  --periwinkle-wash: #c4d1e540;
+
+  --apricot: #e7bfa4;
+  --apricot-deep: #bd987f;
+  --apricot-wash: #e7bfa420;
+
+  --parchment: #f7f5f0;
+  --surface: #fbf9f4;
+  --surface-low: #f5f3ee;
+  --surface-high: #eae8e3;
+  --surface-alt: #ffffff;
+  --surface-dim: #dbdad5;
+
+  --ink: #1b1c19;
+  --ink-stone: #3a443f;
+  --ink-soft: #414943;
+  --outline: #717973;
+  --outline-light: #c1c8c1;
+
+  --alert-info: #2f5687;
+  --alert-info-bg: #e8eef6;
+  --alert-advisory: #3a6149;
+  --alert-advisory-bg: #e4f0e8;
+  --alert-caution: #7a5700;
+  --alert-caution-bg: #faf3e0;
+  --alert-warning: #a63d2f;
+  --alert-warning-bg: #fcecea;
+
+  /* Sage used as TEXT (links, active nav, selected tabs). Dark themes need a
+     lighter tint to keep 4.5:1 on dark surfaces. */
+  --accent-fg: var(--sage-dark);
+
+  --focus-ring: 0 0 0 2px var(--surface-alt), 0 0 0 4px var(--sage-deep);
+
+  --shadow-soft: 0 10px 40px -10px rgba(127, 169, 143, 0.08);
+  --shadow-hover: 0 25px 50px -12px rgba(127, 169, 143, 0.12);
+  --shadow-sheet: 0 -8px 32px rgba(27, 28, 25, 0.12);
+
+  --radius: 12px;
+  --radius-sm: 8px;
+  --radius-full: 9999px;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-label: 13px;
+  --text-body: 15px;
+  --text-section: 20px;
+  --text-page: 28px;
+  --text-base: 16px;
+  --text-lg: 18px;
+  --text-xl: 24px;
+  --text-2xl: 32px;
+  --lh-small: 18px;
+  --lh-body: 22px;
+  --lh-section: 28px;
+  --lh-page: 34px;
+
+  --radius-md: 10px;
+  --radius-card: 16px;
+
+  --motion-fast: 120ms;
+  --motion-base: 180ms;
+  --motion-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --motion-spring: cubic-bezier(0.34, 1.2, 0.64, 1);
+
+  --sidebar-width: 260px;
+  --topbar-height: 56px;
+  --breakpoint-compact: 900px;
+}
+
+[data-theme='dark'] {
+  --parchment: #141614;
+  --surface: #1b1c19;
+  --surface-low: #222422;
+  --surface-high: #2c2e2b;
+  --surface-alt: #323532;
+  --surface-dim: #3d403c;
+
+  --ink: #f2f1ed;
+  --ink-stone: #e0dfdb;
+  --ink-soft: #c8c9c4;
+  --outline: #9a9d97;
+  --outline-light: #4a4d48;
+
+  --alert-info-bg: #1e2a3d;
+  --alert-advisory-bg: #1e2e24;
+  --alert-caution-bg: #332a14;
+  --alert-warning-bg: #3d1f1a;
+  /* Lighter alert text so every level stays >= 4.5:1 on its dark tint. */
+  --alert-info: #a9c6ef;
+  --alert-advisory: #a6d8b8;
+  --alert-caution: #f0c96a;
+  --alert-warning: #f4a294;
+  --accent-fg: #a6d8b8;
+
+  --shadow-soft: 0 10px 40px -10px rgba(0, 0, 0, 0.35);
+  --shadow-hover: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme='high-contrast'] {
+  --parchment: #ffffff;
+  --surface: #ffffff;
+  --surface-low: #f0f0f0;
+  --surface-high: #e0e0e0;
+  --surface-alt: #ffffff;
+  --surface-dim: #cccccc;
+
+  --ink: #000000;
+  --ink-stone: #000000;
+  --ink-soft: #1a1a1a;
+  --outline: #333333;
+  --outline-light: #666666;
+
+  --sage-deep: #2d5a3a;
+  --sage-dark: #1a3d24;
+  --alert-warning: #8b0000;
+  --alert-caution: #5c4300;
+  --alert-info: #12325c;
+  --alert-advisory: #173823;
+
+  --focus-ring: 0 0 0 3px #000000;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion-base: 0ms;
+  }
+}

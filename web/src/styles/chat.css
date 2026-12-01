@@ -5,50 +5,7 @@
  * Inter body. Soft medical shadows, 12px rounded corners.
  */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:wght@400;500;600&family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap');
-
-:root {
-  /* Primary — Sage Green (Athena's olive tree) */
-  --sage: #7FA98F;
-  --sage-deep: #5D826C;
-  --sage-dark: #3f6750;
-  --sage-light: #c1edd0;
-  --sage-wash: #c1edd020;
-
-  /* Secondary — Dusty Periwinkle */
-  --periwinkle: #9DB2D6;
-  --periwinkle-light: #C4D1E5;
-  --periwinkle-wash: #C4D1E540;
-
-  /* Tertiary — Soft Apricot */
-  --apricot: #E7BFA4;
-  --apricot-deep: #bd987f;
-  --apricot-wash: #E7BFA420;
-
-  /* Surfaces */
-  --parchment: #F7F5F0;
-  --surface: #fbf9f4;
-  --surface-low: #f5f3ee;
-  --surface-high: #eae8e3;
-  --surface-alt: #ffffff;
-  --surface-dim: #dbdad5;
-
-  /* Text */
-  --ink: #1b1c19;
-  --ink-stone: #3A443F;
-  --ink-soft: #414943;
-  --outline: #717973;
-  --outline-light: #c1c8c1;
-
-  /* Shadows */
-  --shadow-soft: 0 10px 40px -10px rgba(127, 169, 143, 0.08);
-  --shadow-hover: 0 25px 50px -12px rgba(127, 169, 143, 0.12);
-
-  /* Roundness */
-  --radius: 12px;
-  --radius-sm: 8px;
-  --radius-full: 9999px;
-}
+@import '../workspace/styles/tokens.css';
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
