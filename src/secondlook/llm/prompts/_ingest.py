@@ -73,8 +73,27 @@ def _vision_prompt(document_type: str) -> str:
     )
 
 
+_REVIEW_EDIT = (
+    "You help a clinician correct structured clinical proposals during chart review. "
+    "You receive JSON with an instruction and proposals (id, event_type, payload, allowed_fields). "
+    "No document text is provided — change only what the instruction clearly states. "
+    'Return JSON only: {"edits": [{"proposal_id", "field", "new_value", "unit"?}], '
+    '"accept": [ids], "reject": [ids], '
+    '"new": [{"event_type", "fields": {...}}], "unclear": str|null}. '
+    "Use only proposal ids and fields listed. Never invent facts not implied by the instruction."
+)
+
 register(Prompt(name="ingest.classify", version=1, text=_CLASSIFY))
 register(Prompt(name="ingest.extract.repair", version=1, text=_REPAIR))
+_REVIEW_EDIT_REPAIR = (
+    "Re-output valid JSON only for the review_edit contract: "
+    '{"edits": [{"proposal_id", "field", "new_value", "unit"?}], '
+    '"accept": [ids], "reject": [ids], '
+    '"new": [{"event_type", "fields": {...}}], "unclear": str|null}. No prose.'
+)
+
+register(Prompt(name="ingest.review_edit", version=1, text=_REVIEW_EDIT))
+register(Prompt(name="ingest.review_edit.repair", version=1, text=_REVIEW_EDIT_REPAIR))
 
 for _doc_type in (
     "pathology",

@@ -40,6 +40,7 @@ SUBSYSTEM_TO_TASK: dict[str, str] = {
     "synthesis": "synthesis",
     "citation_acceptance": "synthesis",
     "intake": "intake_extraction",
+    "review_edit": "review_edit",
 }
 
 TASK_SUBSYSTEMS: dict[str, tuple[str, ...]] = {
@@ -47,6 +48,7 @@ TASK_SUBSYSTEMS: dict[str, tuple[str, ...]] = {
     "agent": ("agent",),
     "synthesis": ("synthesis", "citation_acceptance"),
     "intake_extraction": ("intake",),
+    "review_edit": ("review_edit",),
 }
 
 

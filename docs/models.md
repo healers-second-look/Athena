@@ -25,6 +25,8 @@ validation harness that picks per-task models.
 | `ATHENA_LLM_PROFILE` | Profile name for `get_llm_client()` synthesis/chat legacy path. |
 | `ATHENA_LLM_ON_PREM` | Override on-prem detection for `ATHENA_LLM_BASE_URL` (`true` / `false`). |
 | `ATHENA_MODEL_ROUTES` | Path to committed task routes YAML (`get_model_for_task`). |
+| `ATHENA_PATIENT_PROJECTION` | When `1`, rebuilding the patient subgraph after proposal accept (`plan_projection` + `rebuild_case_projection`). Off by default. |
+| `ATHENA_INGEST_MAX_BYTES` | Max upload size for `POST /api/cases/{id}/documents` (default 25 MiB). |
 | `ATHENA_RETRIEVAL_V2` | Enable v2 retrieval path in chat knowledge (`true` / `1`). |
 | `ATHENA_CHAT_AGENT` | Enable agent mode in chat engine (`true` / `1`). |
 | `ATHENA_LLM_ENABLED` | Turn on live LLM for validation scripts (`true` / `1`). |

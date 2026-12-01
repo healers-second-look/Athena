@@ -65,12 +65,44 @@ def get_dispatch():
     return dispatch
 
 
+def get_speech_model_for_task():
+    from secondlook.llm.routing import get_speech_model_for_task as _get
+
+    try:
+        return _get("stt")
+    except Exception as exc:
+        from fastapi import HTTPException
+
+        from secondlook.synthesis.llm_client import LLMClientError
+
+        if isinstance(exc, LLMClientError):
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise
+
+
+def get_review_edit_model():
+    from secondlook.llm.routing import get_model_for_task as _get
+
+    try:
+        return _get("review_edit")
+    except Exception as exc:
+        from fastapi import HTTPException
+
+        from secondlook.synthesis.llm_client import LLMClientError
+
+        if isinstance(exc, LLMClientError):
+            raise HTTPException(status_code=503, detail=str(exc)) from exc
+        raise
+
+
 __all__ = [
     "get_dispatch",
     "get_existing_case",
     "get_existing_finding",
     "get_graph",
     "get_llm_client",
+    "get_review_edit_model",
     "get_session",
+    "get_speech_model_for_task",
     "get_store",
 ]

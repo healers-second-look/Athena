@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -118,6 +119,173 @@ class LabResultView(BaseModel):
     reference_high: str | None = None
     flag: str | None = None
     out_of_range: bool = False
+
+
+class ProposalEditView(BaseModel):
+    field: str
+    old_value: Any
+    new_value: Any
+    input_mode: str
+    created_at: datetime
+
+
+class ProposalView(BaseModel):
+    id: str
+    document_id: str
+    event_type: str
+    payload: dict
+    field_confidences: dict[str, float]
+    evidence_spans: dict[str, dict]
+    extractor: str
+    status: str
+    conflict: dict | None = None
+    duplicate_of: str | None = None
+    occurred_on: str | None = None
+    low_confidence_fields: list[str] = Field(default_factory=list)
+    edits: list[ProposalEditView] = Field(default_factory=list)
+
+
+class DocumentView(BaseModel):
+    id: str
+    kind: str
+    document_type: str | None
+    status: str
+    status_detail: str | None = None
+    redaction_counts: dict[str, int]
+    page_count: int
+    created_at: datetime
+    proposal_counts: dict[str, int] = Field(default_factory=dict)
+    conflicts: int = 0
+
+
+class DocumentDetailView(DocumentView):
+    deid_text: str | None = None
+    page_offsets: list[dict[str, int]] | None = None
+
+
+class AcceptProposalRequest(BaseModel):
+    occurred_at: datetime | None = None
+
+
+class AcceptProposalResponse(BaseModel):
+    proposal: ProposalView
+    changes: dict
+
+
+class EditProposalRequest(BaseModel):
+    fields: dict[str, Any]
+    input_mode: str = "direct"
+
+    @field_validator("input_mode")
+    @classmethod
+    def mode_known(cls, value: str) -> str:
+        from secondlook.case.models import PROPOSAL_EDIT_MODES
+
+        if value not in PROPOSAL_EDIT_MODES:
+            raise ValueError(f"input_mode must be one of {sorted(PROPOSAL_EDIT_MODES)}")
+        return value
+
+
+class RejectProposalRequest(BaseModel):
+    note: str | None = None
+
+
+class BulkAcceptRequest(BaseModel):
+    proposal_ids: list[str] = Field(min_length=1)
+
+
+class BulkAcceptResponse(BaseModel):
+    accepted: list[str]
+    skipped: dict[str, str]
+
+
+class ReviewInterpretRequest(BaseModel):
+    instruction: str = Field(max_length=1000)
+    proposal_ids: list[str] = Field(max_length=50)
+    input_mode: str = "typed"
+
+    @field_validator("input_mode")
+    @classmethod
+    def mode_typed_or_voice(cls, value: str) -> str:
+        if value not in {"typed", "voice"}:
+            raise ValueError("input_mode must be typed or voice")
+        return value
+
+
+class PlanEditItem(BaseModel):
+    proposal_id: str
+    field: str
+    before: Any
+    after: Any
+
+
+class PlanAcceptItem(BaseModel):
+    proposal_id: str
+
+
+class PlanRejectItem(BaseModel):
+    proposal_id: str
+
+
+class PlanNewProposal(BaseModel):
+    event_type: str
+    fields: dict[str, Any]
+    before: Any = None
+    after: dict[str, Any] | None = None
+
+
+class InterpretationDrop(BaseModel):
+    kind: str
+    detail: str
+    reason: str
+
+
+class InterpretationPlan(BaseModel):
+    plan_token: str
+    proposal_ids: list[str] = Field(default_factory=list)
+    edits: list[PlanEditItem] = Field(default_factory=list)
+    accept: list[PlanAcceptItem] = Field(default_factory=list)
+    reject: list[PlanRejectItem] = Field(default_factory=list)
+    new: list[PlanNewProposal] = Field(default_factory=list)
+    unclear: str | None = None
+    drops: list[InterpretationDrop] = Field(default_factory=list)
+
+
+class ReviewInterpretResponse(BaseModel):
+    plan: InterpretationPlan
+    safety_drops: list[InterpretationDrop] = Field(default_factory=list)
+
+
+class ReviewApplyRequest(BaseModel):
+    plan: InterpretationPlan
+    input_mode: str = "typed"
+
+    @field_validator("input_mode")
+    @classmethod
+    def mode_for_apply(cls, value: str) -> str:
+        from secondlook.case.models import PROPOSAL_EDIT_MODES
+
+        if value not in PROPOSAL_EDIT_MODES:
+            raise ValueError(f"input_mode must be one of {sorted(PROPOSAL_EDIT_MODES)}")
+        return value
+
+
+class ApplyResultItem(BaseModel):
+    kind: str
+    id: str | None = None
+    status: str
+    detail: str | None = None
+    changes: dict | None = None
+
+
+class ReviewApplyResponse(BaseModel):
+    results: list[ApplyResultItem]
+
+
+class TranscribeResponse(BaseModel):
+    text: str
+    language: str | None = None
+    duration_s: float | None = None
 
 
 class TimelineBundleView(BaseModel):
