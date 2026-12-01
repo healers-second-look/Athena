@@ -1,0 +1,6 @@
+Rajiv Gandhi Cancer Institute CLINICAL LAB
+Lab No: LAB840693  DOB: 04/09/1945  Mobile: +91 6115193050
+CA 15-3: 28.4 U/mL (ref < 30)
+Hemoglobin: 11.2 g/dL
+Consultant: Dr. A. Kumar MD
+Portal: https://portal.example.invalid/reports/MRN71132

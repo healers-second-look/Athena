@@ -29,6 +29,8 @@ import secondlook.agent.tools  # noqa: F401
 import secondlook.case.diff  # noqa: F401
 import secondlook.case.assumptions  # noqa: F401
 import secondlook.retrieval  # noqa: F401
+import secondlook.ingest.convert  # noqa: F401
+import secondlook.ingest.deid  # noqa: F401
 for name in forbidden:
     assert name not in sys.modules, name
 assert not any(m.startswith('anthropic.') for m in sys.modules)

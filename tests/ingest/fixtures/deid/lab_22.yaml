@@ -1,0 +1,18 @@
+id: lab_22
+reference_date: '2024-06-15'
+planted_identifiers:
+- value: Rahul Nair
+  category: NAME
+- value: UHD463512
+  category: ID
+- value: MRN98309
+  category: ID
+- value: +91 7816934521
+  category: PHONE
+- value: 13/08/1991
+  category: DOB
+- value: A. Kumar
+  category: CLINICIAN
+clinical_strings:
+- 'CA 15-3: 28.4 U/mL'
+- 'Hemoglobin: 11.2 g/dL'

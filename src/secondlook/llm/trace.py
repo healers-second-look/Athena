@@ -19,7 +19,7 @@ from secondlook.llm.base import ChatModel
 from secondlook.llm.speech import SpeechModel, Transcript
 from secondlook.llm.types import GenerationParams, Message, ModelResponse, ToolSpec
 
-SpanKind = Literal["llm", "tool", "retrieval", "check", "agent", "stt"]
+SpanKind = Literal["llm", "tool", "retrieval", "check", "agent", "stt", "ingest"]
 AttrValue = str | int | float | bool | None
 _MAX_ATTR_STR = 200
 

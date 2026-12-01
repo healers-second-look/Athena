@@ -1,0 +1,19 @@
+id: imaging_23
+reference_date: '2024-06-15'
+planted_identifiers:
+- value: Kavita Desai
+  category: NAME
+- value: UHD306061
+  category: ID
+- value: MRN31725
+  category: ID
+- value: +91 9747435851
+  category: PHONE
+- value: 27/01/1965
+  category: DOB
+- value: A. Kumar
+  category: CLINICIAN
+clinical_strings:
+- CECT Chest
+- 8 mm RUL
+- hepatic lesions

@@ -1,0 +1,21 @@
+id: ngs_16
+reference_date: '2024-06-15'
+planted_identifiers:
+- value: Sanjay Patel
+  category: NAME
+- value: UHD570628
+  category: ID
+- value: MRN21578
+  category: ID
+- value: +91 7710078810
+  category: PHONE
+- value: 18/11/1973
+  category: DOB
+- value: A. Kumar
+  category: CLINICIAN
+clinical_strings:
+- TP53
+- p.Arg273His
+- c.818G>A
+- PIK3CA
+- 'TMB: 8.2 mut/Mb'
