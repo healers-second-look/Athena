@@ -1,0 +1,69 @@
+# Fully offline model profiles for a laptop demo or an air-gapped hospital
+# server. Everything runs on this machine: Ollama serves the LLMs and
+# whisper.cpp's whisper-server serves speech-to-text, both on loopback.
+#
+#   scripts/run_local_models.sh            # starts whisper-server, checks Ollama
+#   export ATHENA_MODEL_PROFILES=config/models.local.example.yaml
+#   export ATHENA_MODEL_ROUTES=config/routes.generated.yaml   # after a sweep
+#
+# Model downloads (one-time):
+#   ollama pull hf.co/MaziyarPanahi/BioMistral-7B-GGUF:Q4_K_M
+#   ollama pull qwen2.5:7b
+#   ollama pull qwen2.5vl:7b
+#   whisper.cpp ggml-small.en.bin from huggingface.co/ggerganov/whisper.cpp
+
+profiles:
+  # Biomedical 7B (Mistral continued-pretraining on PubMed Central). No native
+  # tool calling, so the agent uses its prompted-JSON strategy with it.
+  biomistral-7b:
+    adapter: openai_compatible
+    base_url: http://127.0.0.1:11434/v1
+    model: hf.co/MaziyarPanahi/BioMistral-7B-GGUF:Q4_K_M
+    timeout_s: 180
+    capabilities:
+      tools: false
+      json_schema: false
+      on_prem: true
+      context_window: 8192
+    price_in_per_mtok: 0
+    price_out_per_mtok: 0
+
+  # General 7B with native tool calling.
+  qwen2.5-7b:
+    adapter: openai_compatible
+    base_url: http://127.0.0.1:11434/v1
+    model: qwen2.5:7b
+    timeout_s: 180
+    capabilities:
+      tools: true
+      json_schema: false
+      on_prem: true
+      context_window: 32768
+    price_in_per_mtok: 0
+    price_out_per_mtok: 0
+
+  # Vision-language model for reading masked report page images.
+  qwen2.5vl-7b:
+    adapter: openai_compatible
+    base_url: http://127.0.0.1:11434/v1
+    model: qwen2.5vl:7b
+    timeout_s: 240
+    capabilities:
+      tools: false
+      json_schema: false
+      vision: true
+      on_prem: true
+      context_window: 32768
+    price_in_per_mtok: 0
+    price_out_per_mtok: 0
+
+  # Offline speech-to-text (whisper.cpp small.en) on loopback.
+  whisper-local:
+    kind: speech
+    adapter: openai_compatible
+    base_url: http://127.0.0.1:8178/v1
+    model: whisper-small.en
+    timeout_s: 120
+    capabilities:
+      on_prem: true
+    price_per_minute: 0

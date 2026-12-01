@@ -62,6 +62,7 @@ from secondlook.ingest.review_edit import (
     plan_stale,
     validate_interpretation,
 )
+from secondlook.ingest.speech_terms import fix_clinical_terms
 from secondlook.staff.store import StaffStore
 from secondlook.synthesis.llm_client import LLMClientError
 
@@ -490,7 +491,10 @@ def interpret_review(
     missing = [pid for pid in body.proposal_ids if pid not in found]
     if missing:
         raise HTTPException(status_code=422, detail=f"unknown proposal ids: {missing}")
-    cleaned = clean_free_text(body.instruction)
+    instruction = body.instruction
+    if body.input_mode == "voice":
+        instruction = fix_clinical_terms(instruction)
+    cleaned = clean_free_text(instruction)
     if cleaned.blocked:
         raise HTTPException(
             status_code=422,

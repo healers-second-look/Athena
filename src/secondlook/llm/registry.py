@@ -146,6 +146,8 @@ def _compute_speech_cost(duration_s: float | None, profile: ModelProfile) -> flo
         if profile.capabilities.on_prem:
             return 0.0
         return None
+    if profile.price_per_minute == 0:
+        return 0.0
     if duration_s is None:
         return None
     return (duration_s / 60.0) * profile.price_per_minute
