@@ -22,7 +22,15 @@ import uuid
 from datetime import datetime
 from typing import Any
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text, UniqueConstraint
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    Index,
+    LargeBinary,
+    String,
+    Text,
+    UniqueConstraint,
+)
 from sqlalchemy.dialects.postgresql import JSONB, TIMESTAMP, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -227,9 +235,62 @@ class SourceDocument(Base):
     ocr_pages: Mapped[list | None] = mapped_column(JSONB, nullable=True)
     status: Mapped[str] = mapped_column(Text, nullable=False)
     status_detail: Mapped[str | None] = mapped_column(Text, nullable=True)
+    page_image_refusals: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
 
     proposals: Mapped[list[ProposedEvent]] = relationship(back_populates="document")
+    pages: Mapped[list[SourceDocumentPage]] = relationship(back_populates="document")
+
+
+class SourceDocumentPage(Base):
+    """Masked page renders for the doctor review UI (no raw PHI)."""
+
+    __tablename__ = "source_document_pages"
+
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("source_documents.id"), primary_key=True
+    )
+    page_number: Mapped[int] = mapped_column(primary_key=True)
+    media_type: Mapped[str] = mapped_column(Text, nullable=False)
+    image: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    width: Mapped[int] = mapped_column(nullable=False)
+    height: Mapped[int] = mapped_column(nullable=False)
+    coord_scale: Mapped[float] = mapped_column(nullable=False)
+    mask_version: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
+
+    document: Mapped[SourceDocument] = relationship(back_populates="pages")
+
+
+class CaseThread(Base):
+    __tablename__ = "case_threads"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    case_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("cases.id"), nullable=False)
+    staff_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
+
+    turns: Mapped[list[CaseThreadTurn]] = relationship(back_populates="thread")
+
+
+class CaseThreadTurn(Base):
+    __tablename__ = "case_thread_turns"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    thread_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("case_threads.id"), nullable=False)
+    role: Mapped[str] = mapped_column(Text, nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    claims: Mapped[list | None] = mapped_column(JSONB, nullable=True)
+    dropped_count: Mapped[int | None] = mapped_column(nullable=True)
+    refusal: Mapped[str | None] = mapped_column(Text, nullable=True)
+    sources: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    trace_id: Mapped[str | None] = mapped_column(Text, nullable=True)
+    model_profile: Mapped[str | None] = mapped_column(Text, nullable=True)
+    cost_usd: Mapped[float | None] = mapped_column(nullable=True)
+    created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
+
+    thread: Mapped[CaseThread] = relationship(back_populates="turns")
 
 
 class ProposedEvent(Base):
@@ -288,6 +349,9 @@ ALL_MODELS: tuple[type[Base], ...] = (
     Finding,
     Decision,
     SourceDocument,
+    SourceDocumentPage,
     ProposedEvent,
     ProposalEdit,
+    CaseThread,
+    CaseThreadTurn,
 )

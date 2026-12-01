@@ -71,6 +71,14 @@ class CaseAccess(StaffBase):
     granted_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
 
 
+class CaseSeen(StaffBase):
+    __tablename__ = "case_seen"
+
+    staff_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("staff_accounts.id"), primary_key=True)
+    case_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    seen_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
+
+
 class AuditLog(StaffBase):
     __tablename__ = "audit_log"
 
@@ -94,6 +102,7 @@ STAFF_MODELS: tuple[type[StaffBase], ...] = (
     StaffAccount,
     StaffSession,
     CaseAccess,
+    CaseSeen,
     AuditLog,
 )
 
@@ -104,6 +113,7 @@ __all__ = [
     "STAFF_ROLES",
     "AuditLog",
     "CaseAccess",
+    "CaseSeen",
     "StaffAccount",
     "StaffBase",
     "StaffSession",

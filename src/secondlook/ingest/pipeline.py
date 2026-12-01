@@ -25,6 +25,7 @@ from secondlook.ingest.drafts import ProposalDraft
 from secondlook.ingest.extract_text import extract_from_text
 from secondlook.ingest.fhir import parse_fhir_bundle
 from secondlook.ingest.merge import merge
+from secondlook.ingest.page_images import persist_review_page_images
 from secondlook.ingest.reconcile import ReconcileResult, reconcile
 from secondlook.ingest.repos import EventsRepo, IntakeRepo, pending_proposals_for
 from secondlook.ingest.structured.labs import parse_lab_csv, parse_lab_json
@@ -502,6 +503,16 @@ def ingest_document(
                 status_detail=status_detail,
                 document_type=document_type,
             )
+
+            page_refusals = persist_review_page_images(
+                session,
+                doc.id,
+                data=data,
+                raw=raw,
+                known_identifiers=known_identifiers,
+            )
+            if page_refusals:
+                intake_store.set_page_image_refusals(doc.id, page_refusals)
 
             reconciled = reconcile(
                 drafts,

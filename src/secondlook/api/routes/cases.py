@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import HTMLResponse
 
 from secondlook.api.brief import render_brief
@@ -129,10 +129,20 @@ def append_event(
 def read_changes(
     case=Depends(get_existing_case),
     store: CaseStore = Depends(get_store),
-    since: datetime | None = Query(default=None),
-    _: Principal = Depends(get_principal),
+    since: str | None = Query(default=None),
+    principal: Principal = Depends(get_principal),
+    staff_store: StaffStore = Depends(get_staff_store),
 ) -> ChangeSetForApi:
-    return changeset_for_response(get_recent_changes(store, case.id, since=since))
+    resolved: datetime | None = None
+    if since == "seen":
+        if principal.kind == "staff" and principal.staff_id is not None:
+            resolved = staff_store.get_case_seen_at(principal.staff_id, case.id)
+    elif since:
+        try:
+            resolved = datetime.fromisoformat(since.replace("Z", "+00:00"))
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail="invalid since timestamp") from exc
+    return changeset_for_response(get_recent_changes(store, case.id, since=resolved))
 
 
 @router.post("/{case_id}/research", response_model=ResearchResponse)

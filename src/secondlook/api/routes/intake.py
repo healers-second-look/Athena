@@ -53,6 +53,7 @@ from secondlook.case.store import CaseStore
 from secondlook.ingest import pipeline as ingest_pipeline
 from secondlook.ingest.convert import ConvertError, convert
 from secondlook.ingest.drafts import MAX_INGEST_BYTES
+from secondlook.ingest.free_text import clean_free_text
 from secondlook.ingest.pipeline import IngestModels, IngestOptions, ingest_document
 from secondlook.ingest.review_edit import (
     call_review_edit_model,
@@ -489,10 +490,17 @@ def interpret_review(
     missing = [pid for pid in body.proposal_ids if pid not in found]
     if missing:
         raise HTTPException(status_code=422, detail=f"unknown proposal ids: {missing}")
+    cleaned = clean_free_text(body.instruction)
+    if cleaned.blocked:
+        raise HTTPException(
+            status_code=422,
+            detail="The instruction seems to contain a patient identifier (for example a phone "
+            "or ID number). Please remove it and try again.",
+        )
     try:
         raw, _responses = call_review_edit_model(
             review_model,
-            instruction=body.instruction,
+            instruction=cleaned.text,
             proposals=proposals,
         )
     except LLMClientError as exc:

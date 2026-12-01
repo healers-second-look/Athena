@@ -14,6 +14,7 @@ from secondlook.staff.models import (
     STAFF_ROLES,
     AuditLog,
     CaseAccess,
+    CaseSeen,
     StaffAccount,
 )
 from secondlook.staff.passwords import hash_password, verify_password
@@ -21,6 +22,7 @@ from secondlook.staff.passwords import hash_password, verify_password
 LOCKOUT_AFTER = 5
 LOCKOUT_MINUTES = 15
 CASE_READ_AUDIT_WINDOW = timedelta(minutes=10)
+PAGE_READ_AUDIT_WINDOW = timedelta(minutes=10)
 
 
 @dataclass(frozen=True, slots=True)
@@ -196,6 +198,54 @@ class StaffStore:
         self._session.add(row)
         self._session.flush()
         return row
+
+    def mark_case_seen(self, staff_id: uuid.UUID, case_id: uuid.UUID) -> datetime:
+        now = datetime.now(UTC)
+        row = self._session.get(CaseSeen, (staff_id, case_id))
+        if row is None:
+            row = CaseSeen(staff_id=staff_id, case_id=case_id, seen_at=now)
+            self._session.add(row)
+        else:
+            row.seen_at = now
+        self._session.flush()
+        return now
+
+    def get_case_seen_at(self, staff_id: uuid.UUID, case_id: uuid.UUID) -> datetime | None:
+        row = self._session.get(CaseSeen, (staff_id, case_id))
+        return row.seen_at if row else None
+
+    def maybe_audit_page_read(
+        self,
+        staff_id: uuid.UUID,
+        case_id: uuid.UUID,
+        document_id: uuid.UUID,
+        page_number: int,
+    ) -> None:
+        since = datetime.now(UTC) - PAGE_READ_AUDIT_WINDOW
+        target = f"{document_id}:{page_number}"
+        stmt = (
+            select(func.count())
+            .select_from(AuditLog)
+            .where(
+                AuditLog.actor_kind == "staff",
+                AuditLog.actor_id == str(staff_id),
+                AuditLog.action == "document.page.read",
+                AuditLog.case_id == case_id,
+                AuditLog.target_id == target,
+                AuditLog.at >= since,
+            )
+        )
+        if (self._session.scalar(stmt) or 0) > 0:
+            return
+        self.append_audit(
+            actor_kind="staff",
+            actor_id=str(staff_id),
+            action="document.page.read",
+            case_id=case_id,
+            target_kind="document_page",
+            target_id=target,
+            detail=None,
+        )
 
     def maybe_audit_case_read(self, staff_id: uuid.UUID, case_id: uuid.UUID) -> None:
         since = datetime.now(UTC) - CASE_READ_AUDIT_WINDOW
