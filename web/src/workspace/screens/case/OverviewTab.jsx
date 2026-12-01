@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react'
+import { FloatingActionButton } from '../../components/FloatingActionButton.jsx'
+import { Icon } from '../../components/Icon.jsx'
+import { CorrectionFlow, useCorrectionExpand } from '../../correction/CorrectionFlow.jsx'
+import { markCaseSeen, useProposals } from '../../data/useResource.js'
 import { Card } from '../../components/Card.jsx'
 import { Button } from '../../components/Button.jsx'
 import { Alert } from '../../components/Alert.jsx'
-import { Icon } from '../../components/Icon.jsx'
 import { t } from '../../i18n/index.js'
-import { markCaseSeen } from '../../data/useResource.js'
 import { useCaseUpload } from './CaseUploadContext.jsx'
 import { ProvenanceDrawer, SourceChip } from './ProvenanceDrawer.jsx'
 
@@ -32,6 +34,12 @@ function groupChanges(changes) {
 
 export function OverviewTab({ caseId, summary, changes, onSeen }) {
   const { openUpload } = useCaseUpload()
+  const { data: proposals, revalidate: refreshProposals } = useProposals(caseId)
+  const correction = useCorrectionExpand()
+  const pending = useMemo(
+    () => (proposals || []).filter((p) => p.status === 'pending' || p.status === 'edited'),
+    [proposals],
+  )
   const [provFact, setProvFact] = useState(null)
   const cs = summary?.current_state || {}
   const unseen = (changes?.changes || []).length > 0
@@ -196,6 +204,21 @@ export function OverviewTab({ caseId, summary, changes, onSeen }) {
       </div>
 
       <ProvenanceDrawer open={Boolean(provFact)} onClose={() => setProvFact(null)} fact={provFact} />
+      <FloatingActionButton
+        label={t('correction.fab')}
+        onClick={() => correction.setOpen(true)}
+        className="ws-overview-fab"
+      >
+        <Icon name="mic" />
+      </FloatingActionButton>
+      <CorrectionFlow
+        caseId={caseId}
+        filteredProposals={pending}
+        selectedId={pending[0]?.id}
+        proposals={proposals || []}
+        expanded={correction.open}
+        onApplied={() => refreshProposals({ force: true })}
+      />
     </div>
   )
 }

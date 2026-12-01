@@ -38,6 +38,7 @@ import {
   proposalHeadline,
 } from './reviewUtils.js'
 import { useDelayedCommit } from './useDelayedCommit.js'
+import { CorrectionFlow } from '../../../correction/CorrectionFlow.jsx'
 
 function groupHeaderLabel(doc, items) {
   const date = doc?.created_at
@@ -388,6 +389,17 @@ export function ReviewTab({ caseId }) {
           setCompareAnchor(null)
         }}
         onCancelConfirm={() => setConfirmKeep(null)}
+      />
+      <CorrectionFlow
+        caseId={caseId}
+        filteredProposals={filtered}
+        selectedId={selectedId}
+        proposals={visible}
+        expanded
+        onApplied={() => {
+          refreshProposals({ force: true })
+          refreshDocs({ force: true })
+        }}
       />
     </div>
   )

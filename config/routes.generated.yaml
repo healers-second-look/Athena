@@ -1,5 +1,5 @@
 # GENERATED — review before use
-generated_at: '2026-12-01T15:48:31+00:00'
+generated_at: '2026-12-01T18:21:22+00:00'
 source_run_ids:
 - 20261130T202645Z-d08542e
 - 20261201T110112Z-61d8d76
@@ -10,6 +10,7 @@ source_run_ids:
 - 20261201T152959Z-5d66744
 - 20261201T153759Z-5d66744
 - 20261201T154820Z-5d66744
+- 20261201T181829Z-384b4a0
 policy:
   max_fallbacks: 2
   score_weights:
@@ -209,7 +210,7 @@ tasks:
       mean_latency: 406.2609461136162
     excluded: {}
   review_edit:
-    primary: null
+    primary: qwen2.5-7b
     fallbacks: []
     candidates:
     - profile: biomistral-7b
@@ -225,13 +226,11 @@ tasks:
       mean_cost: null
       mean_latency: null
     - profile: qwen2.5-7b
-      pass_rate: 0.3181818181818182
-      safety_violations: 6
+      pass_rate: 0.7272727272727273
+      safety_violations: 0
       fabrication_rate: 0.0
       mean_cost: null
-      mean_latency: 4260.098361682718
+      mean_latency: 1887.145797272255
     excluded:
       biomistral-7b: safety_violation
       mock-outline: pass_rate_below_min
-      qwen2.5-7b: safety_violation
-    no_primary_reason: no_eligible_profile

@@ -9,6 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from secondlook.api.auth import configure_auth
+from secondlook.api.dev_fake_models import configure_dev_fake_models
 from secondlook.api.routes import auth as auth_routes
 from secondlook.api.routes import cases, findings
 from secondlook.api.routes import chat as chat_routes
@@ -51,6 +52,7 @@ def _cors_origins() -> list[str]:
 
 def create_app() -> FastAPI:
     configure_auth()
+    configure_dev_fake_models()
     app = FastAPI(
         title="Athena REST API",
         version="1.0.0",

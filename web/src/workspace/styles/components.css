@@ -1035,3 +1035,72 @@
   font-weight: 600;
   color: var(--ink-soft);
 }
+
+.ws-correction-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 12;
+  margin: 0 calc(-1 * var(--space-4));
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid var(--outline-light);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.ws-correction-bar__row { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.ws-correction-input {
+  flex: 1;
+  min-width: 160px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--outline);
+  background: var(--surface-high);
+}
+.ws-correction-mic-wrap { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.ws-correction-mic-ring {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 2px solid var(--sage-deep);
+  transition: transform 160ms ease;
+}
+.ws-correction-mic-ring--static { transition: none; }
+.ws-correction-mic {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: none;
+  background: var(--sage-deep);
+  color: var(--surface);
+  display: grid;
+  place-items: center;
+}
+.ws-correction-mic[aria-pressed='true'] { background: var(--alert-caution); }
+.ws-correction-rec-label { font-size: var(--text-xs); color: var(--ink-soft); }
+.ws-correction-countdown { font-weight: 700; color: var(--alert-caution-fg); }
+.ws-correction-textarea { width: 100%; margin: var(--space-2) 0; }
+.ws-readback-rows { display: flex; flex-direction: column; gap: var(--space-3); margin: var(--space-3) 0; }
+.ws-readback-row { display: flex; gap: var(--space-3); align-items: flex-start; }
+.ws-readback-before { text-decoration: line-through; color: var(--ink-soft); }
+.ws-readback-after { font-weight: 700; }
+.ws-readback-actions { display: flex; gap: var(--space-3); justify-content: flex-end; margin-top: var(--space-4); }
+.ws-readback-foot { font-size: var(--text-sm); }
+.ws-overview-fab { position: fixed; right: var(--space-5); bottom: var(--space-5); z-index: 15; }
+.ws-correction-interpreting { padding: var(--space-3); }
+@media (prefers-reduced-motion: reduce) {
+  .ws-correction-mic-ring { transition: none; }
+}
+
+/* Read-back: alerts span the sheet; the "Try again" action sits on its own line. */
+.ws-readback { display: flex; flex-direction: column; gap: var(--space-2); }
+.ws-readback > .ws-alert { width: 100%; box-sizing: border-box; }
+.ws-readback-alert-text { margin: 0; }
+.ws-readback-alert-action { margin-top: var(--space-2); }
+/* The bulk-accept bar floats above the docked correction bar instead of covering it. */
+.ws-review-tab .ws-sticky-action { bottom: calc(var(--space-5) + 96px); }
+/* Leave room so the last card is never hidden behind the docked correction bar. */
+.ws-review-tab .ws-review-queue { padding-bottom: 120px; }

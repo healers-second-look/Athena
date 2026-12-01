@@ -10,6 +10,7 @@ import {
 } from '../api/errors.js'
 import { Dialog } from '../components/Dialog.jsx'
 import { t } from '../i18n/index.js'
+import { clearTypedDraft } from '../correction/correctionStorage.js'
 
 const AuthContext = createContext(null)
 
@@ -107,6 +108,7 @@ export function AuthProvider({ children }) {
       /* ignore */
     }
     bumpSessionGeneration()
+    clearTypedDraft()
     setStaff(null)
     setCsrf(null)
     setCsrfToken(null)

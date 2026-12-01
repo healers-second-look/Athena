@@ -51,6 +51,13 @@ export class LockedError extends ApiError {
   }
 }
 
+export class ConflictError extends ApiError {
+  constructor(message = 'Conflict', opts) {
+    super(message, opts)
+    this.name = 'ConflictError'
+  }
+}
+
 export class NetworkError extends ApiError {
   constructor(message = 'Network error', opts) {
     super(message, opts)

@@ -1,10 +1,21 @@
+import { useSearchParams } from 'react-router-dom'
 import { ComponentGallery } from './ComponentGallery.jsx'
+import { CorrectionDevPreview } from './CorrectionDevPreview.jsx'
 import { IconButton } from '../components/IconButton.jsx'
 import { t } from '../i18n/index.js'
 import { useTheme } from '../theme/ThemeProvider.jsx'
 
 export function GalleryDevPreview() {
   const { theme, setTheme, themes } = useTheme()
+  const [params] = useSearchParams()
+  const correction = params.get('correction')
+  if (correction) {
+    return (
+      <div className="ws-root ws-gallery-preview" data-theme={theme}>
+        <CorrectionDevPreview state={correction} />
+      </div>
+    )
+  }
   return (
     <div className="ws-root ws-gallery-preview">
       <header className="ws-gallery-preview__bar">

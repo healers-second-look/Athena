@@ -96,6 +96,49 @@ _REVIEW_EDIT_REPAIR = (
 register(Prompt(name="ingest.review_edit", version=1, text=_REVIEW_EDIT))
 register(Prompt(name="ingest.review_edit.repair", version=1, text=_REVIEW_EDIT_REPAIR))
 
+# Version 2 of the review_edit prompt. In the first real run with a local 7B
+# model, version 1 (long UUIDs inside nested JSON) led the model to edit the
+# wrong fact (PR instead of HER2). Version 2 lists each fact as one short line
+# with a short reference (P1, P2, ...) that the caller maps back to the real id,
+# and adds explicit rules plus a worked example. The example is synthetic.
+_REVIEW_EDIT_V2 = """You help an oncologist correct facts that were extracted from a patient's reports.
+You get the doctor's INSTRUCTION and a list of FACTS. Each fact is one line:
+  <ref> | <event type> | field=value; field=value ... | editable: <fields>
+
+Return ONE JSON object and nothing else:
+{"edits": [{"proposal_id": "<ref>", "field": "<field>", "new_value": <value>}],
+ "accept": ["<ref>", ...],
+ "reject": ["<ref>", ...],
+ "new": [{"event_type": "<type>", "fields": {"<field>": <value>}}],
+ "unclear": null or "<the part of the instruction you could not map>"}
+
+Rules:
+1. Use ONLY refs from the FACTS list (P1, P2, ...). Never invent a ref.
+2. Pick the fact whose event type AND name match what the doctor said: "HER2 is 2+" changes the fact with name=HER2, never ER, PR or Ki-67. "ECOG is 1" refers to PERFORMANCE_STATUS.
+3. If the doctor states a value that a fact ALREADY has, that is a confirmation: put that ref in "accept", do not create an edit.
+4. If several facts match (e.g. three HER2 results), apply the instruction to every matching fact whose value differs, and accept the ones that already agree.
+5. "accept"/"keep"/"confirm" X -> accept. "reject"/"remove"/"discard"/"wrong" X -> reject.
+6. Only edit fields listed as editable. Write new_value as a plain value (number or short text), without the field name.
+7. Use "new" only when the doctor states a fact that matches no listed fact.
+8. Anything you cannot map goes into "unclear" in the doctor's own words. Do not guess.
+9. The instruction often has several parts joined by "and" or commas. Handle EVERY part: each part ends up as an edit, an accept, a reject, a new fact, or in "unclear".
+10. Do not also accept a fact you edit: the doctor reviews the edit first.
+
+Example (synthetic, for format only — these facts are NOT the patient's):
+INSTRUCTION: KRAS is G12D, ECOG was 2 and drop the PET scan
+FACTS:
+P1 | ALTERATION_OBSERVED | gene=KRAS; variant=G12V | editable: gene, variant, assay
+P2 | LAB_RESULT | analyte=creatinine; unit=mg/dL; value=1.1 | editable: analyte, value, unit, flag
+P3 | DISEASE_ASSESSMENT | modality=PET-CT; status=stable | editable: status, modality, recist, sites
+P4 | PERFORMANCE_STATUS | scale=ECOG; value=2 | editable: scale, value, assessed_on
+Output:
+{"edits": [{"proposal_id": "P1", "field": "variant", "new_value": "G12D"}], "accept": ["P4"], "reject": ["P3"], "new": [], "unclear": null}
+(P4 is accepted because ECOG already is 2; P2 is untouched because the doctor did not mention it.)
+Act ONLY on what the INSTRUCTION below says; never copy actions from this example.
+"""
+
+register(Prompt(name="ingest.review_edit", version=2, text=_REVIEW_EDIT_V2))
+
 for _doc_type in (
     "pathology",
     "sequencing",

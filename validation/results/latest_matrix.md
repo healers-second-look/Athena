@@ -1,7 +1,7 @@
 # Multi-model eval sweep matrix
 
-## stt
+## review_edit
 
 | Profile | Cases | Pass rate | Safety violations | Mean cost/case | Mean latency ms |
 |---|---|---|---|---|---|
-| whisper-local | 10 | 90% | 0 | 0.0 | 406.2609461136162 |
+| qwen2.5-7b | 22 | 73% | 0 | — | 1887.145797272255 |
