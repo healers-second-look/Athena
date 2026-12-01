@@ -1,0 +1,20 @@
+{
+  "patient": "Demo \u00b7 Breast 01 (synthetic)",
+  "planted_identifiers": {
+    "name": "Kavya Raghunathan",
+    "uhid": "KMH4471902",
+    "phone": "+91 98451 22007",
+    "dob": "14/08/1974",
+    "aadhaar": "4821 7730 5196",
+    "address": "Flat 12B, Lakeview Residency, 4th Cross Road, Jayanagar, Bengaluru 560041",
+    "doctor": "Dr. Anand Krishnamurthy"
+  },
+  "expected": {
+    "01_pathology_scanned.jpg": "OCR; ER 90% / PR 40% / HER2 1+ / Ki-67 25%; identifiers redacted",
+    "02_ngs_variants.vcf": "PIK3CA p.E542K VAF 0.18 (TP53 synonymous skipped)",
+    "03_lab_report.csv": "Hb low, ALT/AST high, HbA1c high, CA 15-3 high",
+    "04_ct_report.pdf": "new liver lesions; RECIST PD on 2026-11-18",
+    "05_discharge_summary.pdf": "letrozole+palbociclib stopped (progression), ECOG 1, T2DM, question",
+    "06_hospital_export.json": "HER2 IHC 2+ (conflicts with 1+), ER positive, meds, T2DM"
+  }
+}

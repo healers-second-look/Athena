@@ -100,7 +100,13 @@ _LABEL_PATTERN = re.compile(
 # Shapes of the value that follows each kind of label. A label only claims a
 # value of its own shape, so "Test: Hb  Result: 11.2 g/dL" on the same line
 # is never swallowed as part of a name or an ID.
-_NAME_TOKEN = r"(?:[A-Z][A-Za-z'\-]*\.?|[A-Z]\.)"
+# A name token never swallows the next field's label: OCR often joins table
+# columns with a single space ("Kavya Raghunathan Age/Sex: 52/F").
+_LABEL_WORDS = (
+    r"(?:Age|Sex|Gender|UHID|MRN|DOB|Date|Mobile|Phone|Ph|Address|Ref|Referred|"
+    r"Consultant|IP|OP|Reg|Lab|Sample|Accession|Specimen|Ward|Bed)\b"
+)
+_NAME_TOKEN = r"(?!" + _LABEL_WORDS + r")(?:[A-Z][A-Za-z'\-]*\.?|[A-Z]\.)"
 _NAME_VALUE = re.compile(
     r"(?:(?:Mr|Mrs|Ms|Smt|Shri|Sri|Kumari|Kum|Master|Baby|MR|MRS|SMT|SHRI)\.?[ \t]+)?"
     + _NAME_TOKEN

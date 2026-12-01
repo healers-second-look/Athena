@@ -88,3 +88,9 @@ def test_record_ids_removed_without_label_but_public_ids_kept():
     assert "UHD445568" not in out
     for public in ("NCT01234567", "NM_004448.4", "COSM6224"):
         assert public in out
+
+
+def test_name_stops_at_next_label_on_single_spaced_ocr_line():
+    out = _deid("Patient Name: Kavya Raghunathan Age/Sex: 52/F UHID: KMH4471902\n").text
+    assert "Kavya" not in out and "Raghunathan" not in out
+    assert "Age/Sex: 52/F" in out
