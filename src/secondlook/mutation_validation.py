@@ -156,12 +156,15 @@ def validate_mutation(
     )
 
 
+# The 20 standard amino acids. Checked against this list rather than
+# bioutils' aa1_to_aa3, which newer bioutils releases extend to ambiguity
+# codes such as Z (Glx) and B (Asx) -- letters that must not reach a
+# mutant sequence.
+_STANDARD_RESIDUES = frozenset("ACDEFGHIKLMNPQRSTVWY")
+
+
 def _is_valid_residue(code: str) -> bool:
-    try:
-        aa1_to_aa3(code)
-    except KeyError:
-        return False
-    return True
+    return code in _STANDARD_RESIDUES
 
 
 def _classify_from_notation(raw: str) -> MutationType | None:
