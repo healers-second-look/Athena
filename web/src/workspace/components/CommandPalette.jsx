@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { http } from '../api/http.js'
 import { t } from '../i18n/index.js'
 import { registerShortcut, unregisterShortcut } from '../hooks/useShortcuts.js'
 
@@ -28,21 +29,43 @@ function fuzzyScore(q, text) {
 
 export function CommandPalette({ open, onClose }) {
   const [query, setQuery] = useState('')
+  const [patients, setPatients] = useState([])
+
+  useEffect(() => {
+    if (!open || query.trim().length < 2) {
+      setPatients([])
+      return
+    }
+    const id = setTimeout(() => {
+      http
+        .get(`/api/cases?q=${encodeURIComponent(query.trim())}&limit=8`)
+        .then((data) => setPatients(data?.items || []))
+        .catch(() => setPatients([]))
+    }, 180)
+    return () => clearTimeout(id)
+  }, [query, open])
 
   const list = useMemo(() => {
     const all = [...commands.values()]
-    return all
-      .map((c) => ({ ...c, score: fuzzyScore(query, `${c.title} ${c.keywords || ''}`) }))
+    const scored = all
+      .map((c) => ({ ...c, score: fuzzyScore(query, `${c.title} ${c.keywords || ''}`), kind: 'cmd' }))
       .filter((c) => c.score > 0)
-      .sort((a, b) => b.score - a.score)
-  }, [query])
+    const patientRows = patients.map((p) => ({
+      id: `patient-${p.id}`,
+      title: t('command.openPatient', { label: p.label }),
+      score: 3,
+      kind: 'patient',
+      run: () => {
+        window.location.href = `/w/cases/${p.id}`
+      },
+    }))
+    return [...patientRows, ...scored].sort((a, b) => b.score - a.score)
+  }, [query, patients])
 
   useEffect(() => {
     registerShortcut('command-palette', {
       match: (e) => (e.metaKey || e.ctrlKey) && e.key === 'k',
-      run: () => {
-        /* parent opens */
-      },
+      run: () => {},
     })
     return () => unregisterShortcut('command-palette')
   }, [])
@@ -55,6 +78,10 @@ export function CommandPalette({ open, onClose }) {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
+
+  useEffect(() => {
+    if (!open) setQuery('')
+  }, [open])
 
   if (!open) return null
 

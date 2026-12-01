@@ -4,7 +4,8 @@ import { AuthProvider } from './auth/AuthProvider.jsx'
 import { RequireAuth } from './auth/RequireAuth.jsx'
 import { ToastProvider } from './components/Toast.jsx'
 import { ComponentGallery } from './routes/ComponentGallery.jsx'
-import { PatientsPlaceholder } from './routes/PatientsPlaceholder.jsx'
+import { PatientsScreen } from './screens/PatientsScreen.jsx'
+import { CaseWorkspace } from './screens/CaseWorkspace.jsx'
 import { SignInScreen } from './screens/SignInScreen.jsx'
 import { SessionExpiredScreen, SignedOutScreen } from './screens/SessionScreens.jsx'
 import { WorkspaceShell } from './shell/WorkspaceShell.jsx'
@@ -26,7 +27,9 @@ export default function WorkspaceApp() {
                 </RequireAuth>
               }
             >
-              <Route index element={<PatientsPlaceholder />} />
+              <Route index element={<PatientsScreen />} />
+              <Route path="patients" element={<PatientsScreen />} />
+              <Route path="cases/:caseId/*" element={<CaseWorkspace />} />
               {import.meta.env.DEV ? <Route path="ui" element={<ComponentGallery />} /> : null}
             </Route>
           </Routes>

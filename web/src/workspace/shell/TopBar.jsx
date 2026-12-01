@@ -53,13 +53,15 @@ export function TopBar({ onOpenSearch, onToggleSidebar, staff, onSignOut, compac
       />
       <button type="button" className="ws-search-trigger" onClick={onOpenSearch}>
         <Icon name="search" />
-        <span>{t('shell.search.placeholder')}</span>
+        <span className="ws-search-trigger__text">{t('shell.search.placeholder')}</span>
         <kbd className="ws-kbd">⌘K</kbd>
       </button>
       <div className="ws-topbar__spacer" />
       <div className="ws-status-cluster" role="status">
         <span className={`ws-status-dot ${online ? 'ws-status-dot--ok' : 'ws-status-dot--warn'}`} aria-hidden />
-        <span className="ws-status-text">{t('shell.save.saved', { time: '12:04' })}</span>
+        <span className="ws-status-text">
+          {online ? t('shell.status.connected') : t('shell.status.offline')}
+        </span>
       </div>
       <div className="ws-menu-anchor" ref={themeRef}>
         <IconButton

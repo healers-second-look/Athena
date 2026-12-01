@@ -7,8 +7,10 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import HTMLResponse
+from sqlalchemy.orm import Session
 
 from secondlook.api.brief import render_brief
+from secondlook.api.db import get_session
 from secondlook.api.deps import (
     get_dispatch,
     get_existing_case,
@@ -24,6 +26,7 @@ from secondlook.api.schemas import (
     ResearchFindingView,
     ResearchResponse,
 )
+from secondlook.case.intake_store import IntakeStore
 from secondlook.case.store import CaseStore
 from secondlook.query.case_summary import get_case_summary
 from secondlook.query.contracts import CaseSummary, CaseView, ChangeSetForApi, QueueView
@@ -85,6 +88,7 @@ def create_case(
             target_id=str(case.id),
             detail={"role": "owner"},
         )
+        staff_store.mark_case_seen(principal.staff_id, case.id)
     return _case_view(case)
 
 
@@ -92,9 +96,16 @@ def create_case(
 def read_case(
     case=Depends(get_existing_case),
     store: CaseStore = Depends(get_store),
+    session: Session = Depends(get_session),
     _: Principal = Depends(get_principal),
 ) -> CaseSummary:
-    return first_item(get_case_summary(store, case.id))
+    intake = IntakeStore(session, store)
+    proposals_by_event = {
+        str(p.committed_event_id): p
+        for p in intake.list_proposals(case.id, status="accepted")
+        if p.committed_event_id is not None
+    }
+    return first_item(get_case_summary(store, case.id, proposals_by_event=proposals_by_event))
 
 
 @router.post("/{case_id}/events", response_model=ChangeSetForApi)

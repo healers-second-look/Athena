@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { useAuth } from '../auth/AuthProvider.jsx'
-import { CommandPalette, registerCommand, useCommandPaletteToggle } from '../components/CommandPalette.jsx'
+import { CommandPalette, registerCommand, unregisterCommand, useCommandPaletteToggle } from '../components/CommandPalette.jsx'
 import { Button } from '../components/Button.jsx'
 import { Panel } from '../components/Panel.jsx'
 import { useMediaQuery } from '../hooks/useMediaQuery.js'
@@ -35,7 +35,14 @@ export function WorkspaceShell() {
         window.location.href = '/w/ui'
       },
     })
-  }, [])
+    registerCommand('go-patient', {
+      id: 'go-patient',
+      title: t('command.goPatientHint'),
+      keywords: 'patient search',
+      run: () => setPaletteOpen(true),
+    })
+    return () => unregisterCommand('go-patient')
+  }, [setPaletteOpen])
 
   const sidebarW = collapsed && !compact ? '64px' : 'var(--sidebar-width)'
 
