@@ -1,0 +1,9 @@
+ACTREC
+DISCHARGE SUMMARY
+Reg No: REG974212
+Patient Name: Vikram Singh
+Address: 59 MG Road, Bengaluru, Karnataka 901751
+Primary: Stage IIIA NSCLC, adenocarcinoma
+TNM: pT2aN2M0
+Discharge date: 01/11/2024
+Portal: https://portal.example.invalid/reports/MRN26742

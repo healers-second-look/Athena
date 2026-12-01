@@ -1,0 +1,11 @@
+Tata Memorial Hospital
+DEPARTMENT OF PATHOLOGY
+Patient Name: Ananya Iyer    Age/Sex: 57/F    UHID: UHD139458
+Specimen: Core biopsy breast
+Diagnosis: Invasive ductal carcinoma, Nottingham grade 2
+ER: Positive (90%)  PR: Positive (70%)  HER2: 1+ (equivocal)
+Ki-67 proliferative index: 30%
+Ref. Dr: Dr. A. Kumar MD
+Aadhaar: 6332 3088 6796
+PAN: HFVXA1312Q
+Email: patient46@example.invalid

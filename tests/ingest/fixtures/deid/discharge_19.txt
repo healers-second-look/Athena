@@ -1,0 +1,8 @@
+ACTREC
+DISCHARGE SUMMARY
+Reg No: REG401129
+Patient Name: Lakshmi Krishnan
+Address: 16 MG Road, Bengaluru, Karnataka 214601
+Primary: Stage IIIA NSCLC, adenocarcinoma
+TNM: pT2aN2M0
+Discharge date: 01/11/2024

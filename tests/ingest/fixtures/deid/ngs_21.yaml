@@ -1,0 +1,23 @@
+id: ngs_21
+reference_date: '2024-06-15'
+planted_identifiers:
+- value: Priya Sharma
+  category: NAME
+- value: UHD386422
+  category: ID
+- value: MRN90260
+  category: ID
+- value: +91 9804522105
+  category: PHONE
+- value: 26/12/1971
+  category: DOB
+- value: A. Kumar
+  category: CLINICIAN
+- value: MRN90260
+  category: URL
+clinical_strings:
+- TP53
+- p.Arg273His
+- c.818G>A
+- PIK3CA
+- 'TMB: 8.2 mut/Mb'

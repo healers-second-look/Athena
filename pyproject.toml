@@ -51,6 +51,10 @@ dev = [
     "ruff>=0.6",
     "black>=24.0",
 ]
+ingest = [
+    "pypdf>=4.2",
+    "pillow>=10.3",
+]
 
 [build-system]
 requires = ["setuptools>=68"]

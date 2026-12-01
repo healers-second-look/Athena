@@ -1,0 +1,19 @@
+id: imaging_08
+reference_date: '2024-06-15'
+planted_identifiers:
+- value: Mohammed Farooq
+  category: NAME
+- value: UHD972834
+  category: ID
+- value: MRN58748
+  category: ID
+- value: +91 6677776896
+  category: PHONE
+- value: 19/06/1974
+  category: DOB
+- value: A. Kumar
+  category: CLINICIAN
+clinical_strings:
+- CECT Chest
+- 8 mm RUL
+- hepatic lesions
