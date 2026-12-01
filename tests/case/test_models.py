@@ -54,6 +54,9 @@ def test_all_case_tables_are_registered():
         "source_documents",
         "proposed_events",
         "proposal_edits",
+        "source_document_pages",
+        "case_threads",
+        "case_thread_turns",
     }
 
 

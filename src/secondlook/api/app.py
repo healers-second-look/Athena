@@ -15,6 +15,7 @@ from secondlook.api.routes import chat as chat_routes
 from secondlook.api.routes import intake as intake_routes
 from secondlook.api.routes import study as study_routes
 from secondlook.api.routes import timeline as timeline_routes
+from secondlook.api.routes import workspace as workspace_routes
 from secondlook.staff.sessions import CSRF_HEADER
 
 DEFAULT_BIND_HOST = "127.0.0.1"
@@ -79,6 +80,7 @@ def create_app() -> FastAPI:
     app.include_router(chat_routes.router)
     app.include_router(timeline_routes.router)
     intake_routes.include_intake_routers(app)
+    workspace_routes.include_workspace_routers(app)
     if study_routes.study_enabled():
         # Issue #136. Off by default: two study routes are reachable from a
         # browser with no API key (see routes/study.py's docstring).

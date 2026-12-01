@@ -23,6 +23,7 @@ from secondlook.case.models import (
     ProposalEdit,
     ProposedEvent,
     SourceDocument,
+    SourceDocumentPage,
 )
 from secondlook.case.payloads import PayloadError, validate_payload
 from secondlook.case.store import CaseStore
@@ -91,6 +92,30 @@ class IntakeStore:
             .order_by(SourceDocument.created_at)
         )
         return list(self._session.scalars(stmt))
+
+    def set_page_image_refusals(
+        self,
+        document_id: uuid.UUID,
+        refusals: dict[str, int],
+    ) -> None:
+        doc = self._session.get(SourceDocument, document_id)
+        if doc is None:
+            raise ValueError(f"no document with id {document_id}")
+        doc.page_image_refusals = refusals or None
+        self._session.flush()
+
+    def list_document_pages(self, document_id: uuid.UUID) -> list[SourceDocumentPage]:
+        stmt = (
+            select(SourceDocumentPage)
+            .where(SourceDocumentPage.document_id == document_id)
+            .order_by(SourceDocumentPage.page_number)
+        )
+        return list(self._session.scalars(stmt))
+
+    def get_document_page(
+        self, document_id: uuid.UUID, page_number: int
+    ) -> SourceDocumentPage | None:
+        return self._session.get(SourceDocumentPage, (document_id, page_number))
 
     def set_document_status(
         self,
