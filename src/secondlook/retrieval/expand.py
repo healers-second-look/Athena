@@ -36,10 +36,22 @@ def case_query_hints(
             seen_drugs.add(regimen)
             drugs.append(regimen)
 
+    context_terms: list[str] = []
+    for comorbidity in case_state.comorbidities:
+        term = comorbidity.condition.strip()
+        if term and term not in context_terms:
+            context_terms.append(term)
+    for lab in case_state.labs.values():
+        if lab.flag and lab.flag.strip().upper() not in {"", "N", "NORMAL"}:
+            analyte = lab.analyte.strip()
+            if analyte and analyte not in context_terms:
+                context_terms.append(analyte)
+
     hint: dict[str, list[str]] = {
         "genes_from_case": genes,
         "variants_from_case": variants,
         "drugs_from_case": drugs,
+        "context_terms": context_terms,
     }
     if disease:
         hint["disease_from_case"] = [disease]
@@ -52,6 +64,7 @@ def expand_query(query: RetrievalQuery) -> tuple[ExpandedQuery, dict]:
         "genes_added": [],
         "variants_added": [],
         "drugs_added": [],
+        "context_terms": [],
         "gene_aliases": [],
         "variant_forms": [],
     }
@@ -98,6 +111,11 @@ def expand_query(query: RetrievalQuery) -> tuple[ExpandedQuery, dict]:
                 seen_drugs.add(drug)
                 drug_set.append(drug)
                 expansion["drugs_added"].append(drug)  # type: ignore[union-attr]
+        ctx_log = expansion["context_terms"]
+        assert isinstance(ctx_log, list)
+        for term in hints.get("context_terms", []):
+            if term not in ctx_log:
+                ctx_log.append(term)
 
     disease_norm = normalize_disease(disease) if disease else None
 

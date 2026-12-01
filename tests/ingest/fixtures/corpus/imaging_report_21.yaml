@@ -1,0 +1,28 @@
+id: imaging_report_21
+document_type: imaging_report
+reference_date: '2024-06-15'
+planted_identifiers:
+- value: Priya Sharma
+  category: NAME
+- value: UHD414185
+  category: ID
+- value: MRN20074
+  category: ID
+- value: +91 7224855576
+  category: PHONE
+- value: 20/09/1966
+  category: DOB
+- value: A. Kumar
+  category: CLINICIAN
+gold_events:
+- event_type: DISEASE_ASSESSMENT
+  fields:
+    status:
+      acceptable:
+      - stable
+      - Stable
+    modality:
+      acceptable:
+      - CT
+      - CECT
+      - CECT Chest

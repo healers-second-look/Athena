@@ -1,0 +1,37 @@
+id: sequencing_19
+document_type: sequencing
+reference_date: '2024-06-15'
+planted_identifiers:
+- value: Lakshmi Krishnan
+  category: NAME
+- value: UHD933212
+  category: ID
+- value: MRN11082
+  category: ID
+- value: +91 9434762132
+  category: PHONE
+- value: 12/02/1974
+  category: DOB
+- value: A. Kumar
+  category: CLINICIAN
+gold_events:
+- event_type: ALTERATION_OBSERVED
+  fields:
+    gene:
+      acceptable:
+      - TP53
+    variant:
+      acceptable:
+      - p.Arg273His
+      - Arg273His
+      - R273H
+- event_type: BIOMARKER_MEASURED
+  fields:
+    name:
+      acceptable:
+      - TMB
+    value:
+      acceptable:
+      - 8.2
+      - 8.2 mut/Mb
+      - '8.2'

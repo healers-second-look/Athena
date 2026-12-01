@@ -1,0 +1,8 @@
+Tata Memorial Hospital CLINICAL LABORATORY
+Lab No: LAB871799  DOB: 16/03/1993  Mobile: +91 9650127128
+HAEMOGLOBIN: 11.2 g/dL (ref 12.0-16.0)
+CA 15-3: 28.4 U/mL (ref < 30)
+Consultant: Dr. A. Kumar MD
+Aadhaar: 9032 6932 7356
+PAN: WRTLG7745L
+Email: patient74@example.invalid

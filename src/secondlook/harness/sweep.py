@@ -533,9 +533,128 @@ def _run_agent(
     return out
 
 
+def _run_ingest_text(profile: str, *, run_id: str, profiles, cache) -> list[dict[str, Any]]:
+    from secondlook.harness.adapters.ingest_corpus import (
+        INGEST_TEXT_SUBSYSTEM,
+        load_corpus_cases,
+        run_ingest_text_case,
+    )
+
+    cases = load_corpus_cases()
+    tracked = _resolve_model(profile, profiles=profiles, cache=cache)
+    rows: list[dict[str, Any]] = []
+    for case in cases:
+        tracked.reset_usage()
+        row_base = _base_row(
+            run_id=run_id,
+            profile=profile,
+            model=tracked.model_name,
+            subsystem=INGEST_TEXT_SUBSYSTEM,
+            case_id=case.case_id,
+        )
+        try:
+            metrics = run_ingest_text_case(case, tracked)
+            rows.append(
+                _emit_row(
+                    row_base,
+                    passed=bool(metrics.get("passed")),
+                    safety_violation=bool(metrics.get("safety_violation")),
+                    metrics=metrics,
+                    cost_usd=tracked.cost_usd or None,
+                    latency_ms=tracked.latency_ms,
+                    input_tokens=tracked.usage.input_tokens,
+                    output_tokens=tracked.usage.output_tokens,
+                    error=None,
+                )
+            )
+        except Exception as exc:  # noqa: BLE001
+            rows.append(
+                _emit_row(
+                    row_base,
+                    passed=False,
+                    safety_violation=False,
+                    metrics={},
+                    cost_usd=None,
+                    latency_ms=tracked.latency_ms,
+                    input_tokens=tracked.usage.input_tokens,
+                    output_tokens=tracked.usage.output_tokens,
+                    error=f"{type(exc).__name__}: {exc}",
+                )
+            )
+    return rows
+
+
+def _run_ingest_vision(profile: str, *, run_id: str, profiles, cache) -> list[dict[str, Any]]:
+    from secondlook.harness.adapters.ingest_corpus import (
+        INGEST_VISION_SUBSYSTEM,
+        load_corpus_cases,
+        run_ingest_vision_case,
+    )
+
+    cases = load_corpus_cases()
+    tracked = _resolve_model(profile, profiles=profiles, cache=cache)
+    rows: list[dict[str, Any]] = []
+    for case in cases:
+        tracked.reset_usage()
+        row_base = _base_row(
+            run_id=run_id,
+            profile=profile,
+            model=tracked.model_name,
+            subsystem=INGEST_VISION_SUBSYSTEM,
+            case_id=case.case_id,
+        )
+        try:
+            metrics, error = run_ingest_vision_case(case, tracked)
+            if error:
+                rows.append(
+                    _emit_row(
+                        row_base,
+                        passed=False,
+                        safety_violation=False,
+                        metrics=metrics,
+                        cost_usd=None,
+                        latency_ms=tracked.latency_ms,
+                        input_tokens=tracked.usage.input_tokens,
+                        output_tokens=tracked.usage.output_tokens,
+                        error=error,
+                    )
+                )
+                continue
+            rows.append(
+                _emit_row(
+                    row_base,
+                    passed=bool(metrics.get("passed")),
+                    safety_violation=bool(metrics.get("safety_violation")),
+                    metrics=metrics,
+                    cost_usd=tracked.cost_usd or None,
+                    latency_ms=tracked.latency_ms,
+                    input_tokens=tracked.usage.input_tokens,
+                    output_tokens=tracked.usage.output_tokens,
+                    error=None,
+                )
+            )
+        except Exception as exc:  # noqa: BLE001
+            rows.append(
+                _emit_row(
+                    row_base,
+                    passed=False,
+                    safety_violation=False,
+                    metrics={},
+                    cost_usd=None,
+                    latency_ms=tracked.latency_ms,
+                    input_tokens=tracked.usage.input_tokens,
+                    output_tokens=tracked.usage.output_tokens,
+                    error=f"{type(exc).__name__}: {exc}",
+                )
+            )
+    return rows
+
+
 _SUBSYSTEM_RUNNERS: dict[str, Callable[..., list[dict[str, Any]]]] = {
     "synthesis": _run_synthesis,
     "intake": _run_intake,
+    "ingest_text": _run_ingest_text,
+    "ingest_vision": _run_ingest_vision,
     "citation_acceptance": _run_citation_acceptance,
     "chat_citation": _run_chat_citation,
     "agent": _run_agent,

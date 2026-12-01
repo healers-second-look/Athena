@@ -40,6 +40,8 @@ SUBSYSTEM_TO_TASK: dict[str, str] = {
     "synthesis": "synthesis",
     "citation_acceptance": "synthesis",
     "intake": "intake_extraction",
+    "ingest_text": "intake_extraction",
+    "ingest_vision": "intake_vision",
     "review_edit": "review_edit",
 }
 
@@ -47,7 +49,8 @@ TASK_SUBSYSTEMS: dict[str, tuple[str, ...]] = {
     "chat": ("chat.engine",),
     "agent": ("agent",),
     "synthesis": ("synthesis", "citation_acceptance"),
-    "intake_extraction": ("intake",),
+    "intake_extraction": ("intake", "ingest_text"),
+    "intake_vision": ("ingest_vision",),
     "review_edit": ("review_edit",),
 }
 

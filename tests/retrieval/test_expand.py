@@ -1,4 +1,4 @@
-from secondlook.case.state import Alteration, CaseState, TreatmentEntry
+from secondlook.case.state import Alteration, CaseState, Comorbidity, LabValue, TreatmentEntry
 from secondlook.retrieval import RetrievalQuery, expand_query
 
 
@@ -42,6 +42,37 @@ def test_case_state_adds_alteration_and_treatment_hints():
     assert "Vemurafenib" in expanded.drugs
     assert "BRAF" in expansion["genes_added"]
     assert "Vemurafenib" in expansion["drugs_added"]
+
+
+def test_case_state_adds_comorbidity_and_abnormal_lab_context_terms():
+    state = CaseState(
+        case_id="c2",
+        comorbidities=(
+            Comorbidity(
+                condition="Type 2 diabetes",
+                status="active",
+                severity=None,
+                noted_on=None,
+                event_id="e3",
+            ),
+        ),
+        labs={
+            "creatinine": LabValue(
+                analyte="Creatinine",
+                value=1.8,
+                unit="mg/dL",
+                reference_low=0.6,
+                reference_high=1.2,
+                flag="H",
+                measured_on=None,
+                panel=None,
+                event_id="e4",
+            ),
+        },
+    )
+    _expanded, expansion = expand_query(RetrievalQuery(case_state=state))
+    assert "Type 2 diabetes" in expansion["context_terms"]
+    assert "Creatinine" in expansion["context_terms"]
 
 
 def test_expansion_log_records_aliases_and_variant_forms():

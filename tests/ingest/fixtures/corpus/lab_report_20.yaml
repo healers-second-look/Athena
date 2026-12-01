@@ -1,0 +1,44 @@
+id: lab_report_20
+document_type: lab_report
+reference_date: '2024-06-15'
+planted_identifiers:
+- value: Arjun Mehta
+  category: NAME
+- value: UHD396088
+  category: ID
+- value: MRN32414
+  category: ID
+- value: +91 9650127128
+  category: PHONE
+- value: 16/03/1993
+  category: DOB
+- value: A. Kumar
+  category: CLINICIAN
+- value: 9032 6932 7356
+  category: AADHAAR
+- value: WRTLG7745L
+  category: PAN
+- value: patient74@example.invalid
+  category: EMAIL
+gold_events:
+- event_type: LAB_RESULT
+  fields:
+    analyte:
+      acceptable:
+      - Hemoglobin
+      - Haemoglobin
+      - Hb
+    value:
+      acceptable:
+      - 11.2
+      - 11.2 g/dL
+- event_type: LAB_RESULT
+  fields:
+    analyte:
+      acceptable:
+      - CA 15-3
+      - CA15-3
+    value:
+      acceptable:
+      - 28.4
+      - 28.4 U/mL
