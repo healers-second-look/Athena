@@ -1,0 +1,97 @@
+@import './tokens.css';
+
+.ws-root {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: var(--text-body);
+  line-height: var(--lh-body);
+  background: var(--parchment);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+.ws-page-title {
+  font-family: 'Newsreader', serif;
+  font-size: var(--text-page);
+  line-height: var(--lh-page);
+  font-weight: 600;
+  color: var(--ink-stone);
+  margin: 0;
+}
+
+.ws-section-title {
+  font-family: 'Newsreader', serif;
+  font-size: var(--text-section);
+  line-height: var(--lh-section);
+  font-weight: 600;
+  color: var(--ink-stone);
+  margin: 0 0 var(--space-3);
+}
+
+.ws-label {
+  font-size: var(--text-label);
+  line-height: var(--lh-small);
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.ws-root input:not([type='checkbox']):not([type='radio']),
+.ws-root textarea,
+.ws-root select {
+  font: inherit;
+  font-size: var(--text-body);
+  color: var(--ink);
+  background: var(--surface-alt);
+  border: 1px solid var(--outline-light);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+  min-height: 40px;
+}
+
+.ws-root input[type='checkbox'],
+.ws-root input[type='radio'] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--sage-deep);
+}
+
+.ws-root input::placeholder,
+.ws-root textarea::placeholder {
+  color: var(--outline);
+}
+
+.ws-root select {
+  cursor: pointer;
+}
+
+.ws-root :focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
+}
+
+.ws-root button,
+.ws-root [role='button'] {
+  font: inherit;
+  cursor: pointer;
+}
+
+.ws-muted {
+  color: var(--ink-soft);
+  font-size: var(--text-sm);
+}
+
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  font-size: 20px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+}
