@@ -10,7 +10,7 @@ Two hard rules:
    never CREATE or MERGE a `:Variant`, `:Drug`, `:Disease`, `:Gene`, or
    `:EvidenceItem`. Inventing a world node from a patient record would
    let an unverified alteration masquerade as curated CIViC evidence.
-2. Rebuild is scoped: delete only the six patient labels for *this*
+2. Rebuild is scoped: delete only the patient labels for *this*
    `case_id`, then replay the plan. World nodes, and other cases' patient
    nodes, are untouched. Unmatched bridges are counted on the result
    (`ARCHITECTURE.md` §8.1), never silently dropped.

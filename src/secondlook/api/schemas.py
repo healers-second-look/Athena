@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from secondlook.case.models import DECISION_ACTIONS, EVENT_TYPES
+from secondlook.case.payloads import PayloadError, validate_payload
 
 
 class CreateCaseRequest(BaseModel):
@@ -36,6 +37,15 @@ class AppendEventRequest(BaseModel):
         if value not in EVENT_TYPES:
             raise ValueError(f"event_type must be one of {sorted(EVENT_TYPES)}")
         return value
+
+    @model_validator(mode="after")
+    def payload_matches_event_type(self) -> AppendEventRequest:
+        try:
+            validated = validate_payload(self.event_type, self.payload)
+        except PayloadError as exc:
+            raise ValueError(str(exc)) from exc
+        object.__setattr__(self, "payload", validated)
+        return self
 
 
 class RecordDecisionRequest(BaseModel):

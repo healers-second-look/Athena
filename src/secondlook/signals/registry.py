@@ -63,6 +63,9 @@ GENERATORS: dict[ChangeKind, tuple[Generator, ...]] = {
         pharmacology.generate,
         trials.generate,
     ),
+    ChangeKind.PERFORMANCE_STATUS_CHANGE: (literature.generate,),
+    ChangeKind.LAB_FLAG_CHANGE: (literature.generate, pharmacology.generate),
+    ChangeKind.NEW_COMORBIDITY: (literature.generate,),
 }
 
 

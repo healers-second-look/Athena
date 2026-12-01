@@ -230,6 +230,9 @@ def export_mcode(
     resources.extend(_variant_observation(patient_id, a) for a in state.alterations)
     resources.extend(_biomarker_observation(patient_id, b) for b in state.biomarkers.values())
     resources.extend(_medication_statement(patient_id, t) for t in state.treatments)
+    # PERFORMANCE_STATUS, LAB_RESULT, and COMORBIDITY event types are not
+    # exported: text-only Observations without LOINC would look like fabricated
+    # codes (see module docstring).
     resources.extend(
         _finding_basic_resource(patient_id, f) for f in findings if f.status == "active"
     )

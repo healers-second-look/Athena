@@ -50,6 +50,15 @@ QUESTION_TEMPLATES: dict[ChangeKind, tuple[str, ...]] = {
     ChangeKind.TREATMENT_LINE_CHANGE: (
         "What options are documented after {line} line {regimen} in {cancer_type}?",
     ),
+    ChangeKind.PERFORMANCE_STATUS_CHANGE: (
+        "What treatment options change at {scale} {value} in {cancer_type}?",
+    ),
+    ChangeKind.LAB_FLAG_CHANGE: (
+        "What does an abnormal {analyte} result imply for management in {cancer_type}?",
+    ),
+    ChangeKind.NEW_COMORBIDITY: (
+        "How does {condition} affect treatment choices in {cancer_type}?",
+    ),
 }
 
 # Higher int = more urgent. A disease-progression event changes what is
@@ -63,7 +72,10 @@ PRIORITY_BY_CHANGE_KIND: dict[ChangeKind, int] = {
     ChangeKind.DISEASE_PROGRESSION: 4,
     ChangeKind.NEW_ALTERATION: 3,
     ChangeKind.TREATMENT_LINE_CHANGE: 2,
+    ChangeKind.LAB_FLAG_CHANGE: 2,
+    ChangeKind.PERFORMANCE_STATUS_CHANGE: 2,
     ChangeKind.BIOMARKER_SHIFT: 1,
+    ChangeKind.NEW_COMORBIDITY: 1,
 }
 
 

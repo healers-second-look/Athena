@@ -62,7 +62,16 @@ TREATMENT_LINE = NodeType(
 )
 DISEASE_ASSESSMENT = NodeType(
     "DiseaseAssessment",
-    ("case_id", "status", "sites", "assessed_on", "source_event_id"),
+    (
+        "case_id",
+        "status",
+        "sites",
+        "assessed_on",
+        "modality",
+        "recist",
+        "lesion_sites",
+        "source_event_id",
+    ),
 )
 CLINICAL_QUESTION = NodeType(
     "ClinicalQuestion",
@@ -72,6 +81,29 @@ BIOMARKER_MEASUREMENT = NodeType(
     "BiomarkerMeasurement",
     ("case_id", "name", "value", "unit", "measured_on", "source_event_id"),
 )
+PERFORMANCE_STATUS = NodeType(
+    "PerformanceStatus",
+    ("case_id", "scale", "value", "assessed_on", "source_event_id"),
+)
+LAB_RESULT = NodeType(
+    "LabResult",
+    (
+        "case_id",
+        "analyte",
+        "value",
+        "unit",
+        "reference_low",
+        "reference_high",
+        "flag",
+        "measured_on",
+        "panel",
+        "source_event_id",
+    ),
+)
+COMORBIDITY = NodeType(
+    "Comorbidity",
+    ("case_id", "condition", "status", "severity", "noted_on", "source_event_id"),
+)
 
 PATIENT_NODE_TYPES: tuple[NodeType, ...] = (
     CASE,
@@ -80,6 +112,9 @@ PATIENT_NODE_TYPES: tuple[NodeType, ...] = (
     DISEASE_ASSESSMENT,
     CLINICAL_QUESTION,
     BIOMARKER_MEASUREMENT,
+    PERFORMANCE_STATUS,
+    LAB_RESULT,
+    COMORBIDITY,
 )
 
 HAS_ALTERATION = "HAS_ALTERATION"
@@ -87,6 +122,9 @@ RECEIVED = "RECEIVED"
 ASSESSED = "ASSESSED"
 ASKED = "ASKED"
 MEASURED = "MEASURED"
+HAS_PERFORMANCE = "HAS_PERFORMANCE"
+HAS_LAB = "HAS_LAB"
+HAS_COMORBIDITY = "HAS_COMORBIDITY"
 INSTANCE_OF = "INSTANCE_OF"
 USES = "USES"
 DIAGNOSED_WITH = "DIAGNOSED_WITH"
@@ -97,6 +135,9 @@ OWNERSHIP_REL_BY_LABEL: dict[str, str] = {
     DISEASE_ASSESSMENT.label: ASSESSED,
     CLINICAL_QUESTION.label: ASKED,
     BIOMARKER_MEASUREMENT.label: MEASURED,
+    PERFORMANCE_STATUS.label: HAS_PERFORMANCE,
+    LAB_RESULT.label: HAS_LAB,
+    COMORBIDITY.label: HAS_COMORBIDITY,
 }
 
 # CaseState.clinical_questions is text-only (fold drops the event id). The
@@ -257,6 +298,9 @@ def plan_projection(
     for assessment in state.assessments:
         key = f"assess:{assessment.event_id}"
         sites = tuple(assessment.sites) if assessment.sites is not None else None
+        lesion_sites = (
+            tuple(assessment.lesion_sites) if assessment.lesion_sites is not None else None
+        )
         nodes.append(
             _node(
                 DISEASE_ASSESSMENT.label,
@@ -266,6 +310,9 @@ def plan_projection(
                     "status": assessment.status,
                     "sites": sites,
                     "assessed_on": assessment.assessed_on,
+                    "modality": assessment.modality,
+                    "recist": assessment.recist,
+                    "lesion_sites": lesion_sites,
                     "source_event_id": assessment.event_id,
                 },
             )
@@ -301,6 +348,89 @@ def plan_projection(
                 to_key=key,
                 kind="ownership",
                 to_label=CLINICAL_QUESTION.label,
+            )
+        )
+
+    if state.performance_status is not None:
+        perf = state.performance_status
+        key = f"perf:{perf.event_id}"
+        nodes.append(
+            _node(
+                PERFORMANCE_STATUS.label,
+                key,
+                {
+                    "case_id": case_id,
+                    "scale": perf.scale,
+                    "value": perf.value,
+                    "assessed_on": perf.assessed_on,
+                    "source_event_id": perf.event_id,
+                },
+            )
+        )
+        edges.append(
+            ProjectionEdge(
+                rel_type=HAS_PERFORMANCE,
+                from_key=case_key,
+                to_key=key,
+                kind="ownership",
+                to_label=PERFORMANCE_STATUS.label,
+            )
+        )
+
+    for analyte in sorted(state.labs):
+        lab = state.labs[analyte]
+        key = f"lab:{lab.event_id}"
+        nodes.append(
+            _node(
+                LAB_RESULT.label,
+                key,
+                {
+                    "case_id": case_id,
+                    "analyte": lab.analyte,
+                    "value": lab.value,
+                    "unit": lab.unit,
+                    "reference_low": lab.reference_low,
+                    "reference_high": lab.reference_high,
+                    "flag": lab.flag,
+                    "measured_on": lab.measured_on,
+                    "panel": lab.panel,
+                    "source_event_id": lab.event_id,
+                },
+            )
+        )
+        edges.append(
+            ProjectionEdge(
+                rel_type=HAS_LAB,
+                from_key=case_key,
+                to_key=key,
+                kind="ownership",
+                to_label=LAB_RESULT.label,
+            )
+        )
+
+    for comorbidity in state.comorbidities:
+        key = f"comorb:{comorbidity.event_id}"
+        nodes.append(
+            _node(
+                COMORBIDITY.label,
+                key,
+                {
+                    "case_id": case_id,
+                    "condition": comorbidity.condition,
+                    "status": comorbidity.status,
+                    "severity": comorbidity.severity,
+                    "noted_on": comorbidity.noted_on,
+                    "source_event_id": comorbidity.event_id,
+                },
+            )
+        )
+        edges.append(
+            ProjectionEdge(
+                rel_type=HAS_COMORBIDITY,
+                from_key=case_key,
+                to_key=key,
+                kind="ownership",
+                to_label=COMORBIDITY.label,
             )
         )
 

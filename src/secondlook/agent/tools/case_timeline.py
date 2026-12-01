@@ -28,6 +28,18 @@ def _safe_payload(payload: dict[str, Any]) -> dict[str, Any]:
         "sites",
         "assessed_on",
         "text",
+        "scale",
+        "analyte",
+        "reference_low",
+        "reference_high",
+        "flag",
+        "panel",
+        "condition",
+        "severity",
+        "noted_on",
+        "modality",
+        "recist",
+        "lesion_sites",
     }
     return {key: payload[key] for key in payload if key in allowed}
 
@@ -62,6 +74,24 @@ def _case_timeline(ctx: ToolContext, args: dict[str, Any]) -> ToolResult:
             {"regimen": t.regimen, "action": t.action, "line": t.line} for t in state.treatments
         ],
     }
+    if state.performance_status is not None:
+        derived["performance_status"] = {
+            "scale": state.performance_status.scale,
+            "value": state.performance_status.value,
+        }
+    abnormal_labs = [
+        {
+            "analyte": lab.analyte,
+            "value": lab.value,
+            "flag": lab.flag,
+        }
+        for lab in state.labs.values()
+        if lab.flag in ("low", "high", "critical")
+    ]
+    if abnormal_labs:
+        derived["abnormal_labs"] = abnormal_labs
+    if state.comorbidities:
+        derived["comorbidities"] = [c.condition for c in state.comorbidities]
     content = {"events": timeline, "derived_state": derived}
     source_ids = tuple(row["source_id"] for row in timeline)
     return ToolResult(content=content, source_ids=source_ids)

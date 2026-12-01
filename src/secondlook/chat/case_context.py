@@ -86,6 +86,19 @@ def describe_case(snapshot: CaseSnapshot) -> list[str]:
     biomarker_line = _biomarker_line(state)
     if biomarker_line is not None:
         lines.append(biomarker_line)
+    if state.performance_status is not None:
+        perf = state.performance_status
+        lines.append(f"Performance status: {perf.scale} {perf.value}")
+    if state.labs:
+        lab_parts = [
+            f"{lab.analyte} {lab.value}"
+            + (f" ({lab.flag})" if lab.flag and lab.flag != "normal" else "")
+            for lab in state.labs.values()
+        ]
+        lines.append("Labs: " + "; ".join(lab_parts))
+    if state.comorbidities:
+        com_parts = [c.condition for c in state.comorbidities]
+        lines.append("Comorbidities: " + "; ".join(com_parts))
     return lines
 
 
