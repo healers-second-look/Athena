@@ -131,11 +131,7 @@ function TextSource({ doc, proposal, onViewed }) {
 }
 
 function CardRef({ children, className = '' }) {
-  return <motionDiv className={`ws-source-ref-card ${className}`}>{children}</motionDiv>
-}
-
-function motionDiv({ className, children }) {
-  return <div className={className}>{children}</div>
+  return <div className={`ws-source-ref-card ${className}`}>{children}</div>
 }
 
 function PageSource({ doc, proposal, onViewed }) {

@@ -381,3 +381,13 @@ def test_ask_question_is_deidentified_before_model_and_storage(pg_workspace, mon
     stored = client.get(f"/api/threads/{resp.json()['thread_id']}").json()
     blob = str(stored)
     assert "Asha" not in blob and "KMH778812" not in blob and "T-DXd" in blob
+
+
+def test_access_pathway_country_names_map_to_iso_codes():
+    from secondlook.api.routes.workspace import _country_code
+
+    assert _country_code("india") == "IN"
+    assert _country_code(" India ") == "IN"
+    assert _country_code("us") == "US"
+    assert _country_code("in") == "IN"
+    assert _country_code("gb") == "GB"

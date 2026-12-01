@@ -55,3 +55,21 @@ def test_dev_fake_speech_uses_header():
 def test_configure_noop_when_unset(monkeypatch):
     monkeypatch.delenv(dev_fake_models.ENV_FLAG, raising=False)
     dev_fake_models.configure_dev_fake_models()
+
+
+def test_dev_scripted_agent_refusal():
+    out = dev_fake_models.dev_scripted_agent_result("What about ZZFAKE1?")
+    assert out.refusal == "no_verified_evidence"
+
+
+def test_dev_scripted_agent_cites_pik3ca():
+    out = dev_fake_models.dev_scripted_agent_result("Options after palbociclib for PIK3CA E542K?")
+    assert out.claims
+    assert "civic:310" in out.claims[0].source_ids
+    assert "civic:310" in out.sources
+
+
+def test_dev_scripted_agent_dropped():
+    out = dev_fake_models.dev_scripted_agent_result("Please drop one claim for the UI test")
+    assert len(out.claims) == 1
+    assert len(out.dropped_claims) == 1

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import { EmptyState } from '../../components/EmptyState.jsx'
+import { AskPanel } from '../../ask/AskPanel.jsx'
+import { useAskContext } from '../../ask/AskContext.jsx'
 import { Icon } from '../../components/Icon.jsx'
 import { Tooltip } from '../../components/Tooltip.jsx'
 import { useMediaQuery } from '../../hooks/useMediaQuery.js'
@@ -10,9 +11,9 @@ const MIN_W = 320
 const MAX_W = 520
 const DEFAULT_W = 380
 
-export function AskRail({ children }) {
+export function AskRail({ children, caseId, summary }) {
   const wide = useMediaQuery('(min-width: 1440px)')
-  const [open, setOpen] = usePersistentState('ws-ask-rail-open', false)
+  const { railOpen: open, setRailOpen: setOpen } = useAskContext()
   const [width, setWidth] = usePersistentState('ws-ask-rail-w', DEFAULT_W)
   const dragging = useRef(false)
 
@@ -62,7 +63,7 @@ export function AskRail({ children }) {
                   <Icon name="close" />
                 </button>
               </header>
-              <EmptyState message={t('case.askRail')} icon="chat" />
+              {caseId ? <AskPanel caseId={caseId} summary={summary} /> : null}
             </motionCapture>
           </>
         ) : (

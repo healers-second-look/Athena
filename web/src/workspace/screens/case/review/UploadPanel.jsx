@@ -21,17 +21,13 @@ function ProcessingRow({ startedAt }) {
     return () => clearInterval(id)
   }, [startedAt])
   return (
-    <motionDiv className="ws-upload-processing">
+    <div className="ws-upload-processing">
       <Spinner label={t('review.upload.reading')} />
       <p>{t('review.upload.reading')}</p>
       <p className="ws-muted">{t('review.upload.readingHint')}</p>
       <p className="ws-muted">{t('review.upload.elapsed', { seconds: elapsed })}</p>
-    </motionDiv>
+    </div>
   )
-}
-
-function motionDiv({ className, children }) {
-  return <div className={className}>{children}</div>
 }
 
 export function UploadPanel({

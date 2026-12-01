@@ -252,6 +252,7 @@ export function ReviewTab({ caseId }) {
                 {items.map((p) => (
                   <ProposalCard
                     key={p.id}
+                    caseId={caseId}
                     proposal={p}
                     selected={p.id === selectedId}
                     sourceViewed={sourceViewed.has(p.id)}
