@@ -13,11 +13,26 @@ from typing import Any
 import yaml
 
 from secondlook.llm.profiles import ModelProfile, ProfileConfigError, active_profiles
-from secondlook.llm.registry import FallbackChatModel, build_model
-from secondlook.llm.trace import TracingModel
+from secondlook.llm.registry import (
+    FallbackChatModel,
+    FallbackSpeechModel,
+    build_model,
+    build_speech_model,
+)
+from secondlook.llm.speech import SpeechModel
+from secondlook.llm.trace import TracingModel, TracingSpeechModel
 from secondlook.synthesis.llm_client import LLMClientError
 
-TASKS = ("chat", "agent", "synthesis", "intake_extraction", "criteria_extraction")
+TASKS = (
+    "chat",
+    "agent",
+    "synthesis",
+    "intake_extraction",
+    "criteria_extraction",
+    "intake_vision",
+    "stt",
+    "review_edit",
+)
 
 SUBSYSTEM_TO_TASK: dict[str, str] = {
     "chat.engine": "chat",
@@ -57,7 +72,13 @@ class RoutingPolicy:
     def task_policy(self, task: str) -> TaskPolicy:
         if task in self.tasks:
             return self.tasks[task]
-        on_prem = task in {"intake_extraction", "agent"}
+        on_prem = task in {
+            "intake_extraction",
+            "agent",
+            "intake_vision",
+            "stt",
+            "review_edit",
+        }
         return TaskPolicy(on_prem_required=on_prem)
 
 
@@ -66,6 +87,9 @@ def default_routing_policy() -> RoutingPolicy:
         tasks={
             "intake_extraction": TaskPolicy(on_prem_required=True),
             "agent": TaskPolicy(on_prem_required=True),
+            "intake_vision": TaskPolicy(on_prem_required=True),
+            "stt": TaskPolicy(on_prem_required=True),
+            "review_edit": TaskPolicy(on_prem_required=True),
         }
     )
 
@@ -410,6 +434,55 @@ def get_model_for_task(
     return TracingModel(model, f"route:{task}")
 
 
+def get_speech_model_for_task(
+    task: str = "stt",
+    *,
+    routes_path: str | Path | None = None,
+    profiles: dict[str, ModelProfile] | None = None,
+) -> SpeechModel:
+    """Resolve the committed route file to a SpeechModel (primary + fallbacks)."""
+    if task not in TASKS:
+        raise LLMClientError(f"unknown task {task!r}")
+    path = _routes_path(routes_path)
+    if not path.is_file():
+        raise LLMClientError(f"routes file not found: {path}")
+
+    data = load_routes(path)
+    tasks_raw = data.get("tasks") or {}
+    task_entry = tasks_raw.get(task) if isinstance(tasks_raw, dict) else None
+    if not isinstance(task_entry, dict):
+        raise LLMClientError(f"no route for task {task!r}")
+
+    primary = task_entry.get("primary")
+    if not primary:
+        raise LLMClientError(f"no route for task {task!r}")
+
+    policy_data = data.get("policy") if isinstance(data.get("policy"), dict) else {}
+    policy = _policy_from_mapping(policy_data)
+    task_policy = policy.task_policy(task)
+
+    fallbacks_raw = task_entry.get("fallbacks") or []
+    chain_names = [str(primary)]
+    for name in fallbacks_raw:
+        chain_names.append(str(name))
+
+    registry = profiles if profiles is not None else active_profiles()
+    for name in chain_names:
+        if name not in registry:
+            raise LLMClientError(f"unknown profile {name!r} in route for task {task!r}")
+        prof = registry[name]
+        if prof.kind != "speech":
+            raise ProfileConfigError(f"task {task!r} speech route requires speech profile {name!r}")
+        if task_policy.on_prem_required and not prof.capabilities.on_prem:
+            raise ProfileConfigError(
+                f"task {task!r} requires on-prem; profile {name!r} is not on_prem"
+            )
+
+    models = [(n, build_speech_model(registry[n])) for n in chain_names]
+    model: SpeechModel = models[0][1] if len(models) == 1 else FallbackSpeechModel(models)
+    return TracingSpeechModel(model, f"route:{task}")
+
+
 def build_routes_from_results_dir(
     results_dir: Path,
     profiles: dict[str, ModelProfile],
@@ -432,6 +505,7 @@ __all__ = [
     "build_routes_from_results_dir",
     "default_routing_policy",
     "get_model_for_task",
+    "get_speech_model_for_task",
     "load_routes",
     "load_routing_policy",
 ]

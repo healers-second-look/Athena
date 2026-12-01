@@ -7,9 +7,9 @@ validation harness that picks per-task models.
 
 | Concept | Role |
 |--------|------|
-| **Profiles** | Named endpoints (`ModelProfile`): adapter, model id, base URL, pricing, capabilities (`on_prem`, tools, JSON schema). |
+| **Profiles** | Named endpoints (`ModelProfile`): adapter, model id, base URL, pricing, capabilities (`on_prem`, tools, JSON schema, `vision`). Optional `kind: speech` for STT (`price_per_minute`). |
 | **Adapters** | `anthropic`, `openai_compatible`, and offline mocks — each implements `ChatModel.generate`. |
-| **Registry** | `get_model(profile_name)` builds the adapter, optional profile-level fallback chain, tracing, and cost annotation. |
+| **Registry** | `get_model(profile_name)` builds chat adapters; `get_speech_model(profile_name)` for `kind: speech` profiles. Tracing and cost annotation on both. |
 | **Task routes** | Committed YAML mapping **task → primary + fallbacks**, built from sweep JSONL with safety gates. |
 | **On-prem guard** | Profiles with `capabilities.on_prem: true` cannot chain to off-prem models unless `allow_offprem_fallback` is set; agent and intake routes require on-prem. |
 | **Cost** | `price_in_per_mtok` / `price_out_per_mtok` on profiles; sweep rows record `cost_usd` per case. |
@@ -149,8 +149,10 @@ treated as 0 for on-prem), mean latency (asc), then profile name. Primary is
 first; up to `max_fallbacks` (default 2) follow, never off-prem when the task
 requires on-prem.
 
-Tasks: `chat`, `agent`, `synthesis`, `intake_extraction`. `criteria_extraction`
-has no automatic route until sweep coverage exists.
+Tasks: `chat`, `agent`, `synthesis`, `intake_extraction`, `intake_vision`, `stt`,
+`review_edit`. `criteria_extraction` has no automatic route until sweep coverage
+exists. Vision chat messages use `Message.user_with_images`; STT uses
+`get_speech_model` or `get_speech_model_for_task("stt")`.
 
 ## Using routes in code
 

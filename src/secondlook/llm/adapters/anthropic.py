@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import time
 from collections.abc import Sequence
 from typing import Any
 
-from secondlook.llm.base import check_request_supported
+from secondlook.llm.base import check_messages_supported
 from secondlook.llm.types import (
     Capabilities,
     GenerationParams,
@@ -97,7 +98,20 @@ def _message_to_anthropic_blocks(msg: Message) -> tuple[str, list[dict[str, Any]
             )
         return "assistant", blocks
     if msg.role == "user":
-        return "user", [{"type": "text", "text": msg.content}]
+        blocks: list[dict[str, Any]] = []
+        for img in msg.images:
+            blocks.append(
+                {
+                    "type": "image",
+                    "source": {
+                        "type": "base64",
+                        "media_type": img.media_type,
+                        "data": base64.standard_b64encode(img.data).decode("ascii"),
+                    },
+                }
+            )
+        blocks.append({"type": "text", "text": msg.content})
+        return "user", blocks
     raise LLMClientError(f"unexpected message role after system extraction: {msg.role}")
 
 
@@ -191,7 +205,7 @@ class AnthropicChatModel:
         params: GenerationParams | None = None,
         tools: Sequence[ToolSpec] | None = None,
     ) -> ModelResponse:
-        check_request_supported(self.capabilities, params, tools)
+        check_messages_supported(self.capabilities, messages, params, tools)
         system, rest = _split_system(messages)
         if params and params.response_schema is not None:
             schema_text = json.dumps(params.response_schema, indent=2)

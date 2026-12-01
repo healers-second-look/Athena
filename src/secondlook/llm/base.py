@@ -31,6 +31,18 @@ def check_request_supported(
         raise ModelCapabilityError("this model does not support JSON-schema output")
 
 
+def check_messages_supported(
+    capabilities: Capabilities,
+    messages: Sequence[Message],
+    params: GenerationParams | None,
+    tools: Sequence[ToolSpec] | None,
+) -> None:
+    """Raise ModelCapabilityError when the request exceeds advertised support."""
+    check_request_supported(capabilities, params, tools)
+    if any(msg.images for msg in messages) and not capabilities.vision:
+        raise ModelCapabilityError("this model does not support vision / image input")
+
+
 @runtime_checkable
 class ChatModel(Protocol):
     capabilities: Capabilities
