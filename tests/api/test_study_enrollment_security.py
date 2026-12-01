@@ -184,16 +184,54 @@ def test_events_reject_unscheduled_case_arm(locked_client):
     )
 
 
-def test_recall_and_case_reject_a_case_outside_the_schedule(locked_client, monkeypatch):
-    from secondlook.api.routes import study as study_routes
+def _set_saved_schedule(engine, participant_id, schedule):
+    from sqlalchemy.orm import Session
 
+    from secondlook.study.enrollment import StudyParticipant
+
+    with Session(engine) as s:
+        s.get(StudyParticipant, participant_id).case_schedule = schedule
+        s.commit()
+
+
+def test_recall_and_case_reject_a_case_outside_the_schedule(locked_client):
     client, engine = locked_client
-    token, _ = _enroll_participant(client, engine)
+    token, participant_id = _enroll_participant(client, engine)
     auth = {"Authorization": f"Bearer {token}"}
     case_id = client.get("/api/study/me", headers=auth).json()["items"][0]["case_id"]
     assert client.get(f"/api/study/cases/{case_id}/recall", headers=auth).status_code == 200
-    monkeypatch.setattr(study_routes, "participant_case_schedule", lambda *_: [])
+    _set_saved_schedule(engine, participant_id, [])
     assert client.get(f"/api/study/cases/{case_id}/recall", headers=auth).status_code == 403
     for arm in ("usual_care", "athena_full"):
         response = client.get(f"/api/study/cases/{case_id}?arm={arm}", headers=auth)
         assert response.status_code == 403
+
+
+def test_schedule_is_saved_at_enrollment_and_not_recomputed(locked_client, monkeypatch):
+    client, engine = locked_client
+    token, _ = _enroll_participant(client, engine)
+    auth = {"Authorization": f"Bearer {token}"}
+    before = client.get("/api/study/me", headers=auth).json()["items"]
+    assert before
+
+    # Settings that feed the schedule change after the doctor has started.
+    monkeypatch.setenv("STUDY_CASES_PER_ARM", "99")
+    from secondlook.api.routes import study as study_routes
+
+    monkeypatch.setattr(study_routes, "participant_case_schedule", lambda *_: [])
+
+    assert client.get("/api/study/me", headers=auth).json()["items"] == before
+    first = before[0]
+    response = client.get(f"/api/study/cases/{first['case_id']}?arm={first['arm']}", headers=auth)
+    assert response.status_code == 200
+
+
+def test_saved_case_missing_from_case_set_is_a_clear_error(locked_client):
+    client, engine = locked_client
+    token, participant_id = _enroll_participant(client, engine)
+    auth = {"Authorization": f"Bearer {token}"}
+    _set_saved_schedule(engine, participant_id, [["no-such-case", "usual_care"]])
+
+    response = client.get("/api/study/me", headers=auth)
+    assert response.status_code == 409
+    assert "no-such-case" in response.json()["detail"]

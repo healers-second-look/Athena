@@ -11,6 +11,7 @@ import base64
 import hashlib
 import hmac
 import json
+import math
 import os
 import re
 import secrets
@@ -176,6 +177,12 @@ class StudyParticipant(EnrollmentBase):
     has_uptodate: Mapped[bool] = mapped_column(Boolean, nullable=False)
     has_nccn: Mapped[bool] = mapped_column(Boolean, nullable=False)
     ai_familiarity: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Ordered [case_id, arm] pairs, fixed when the profile is created. Every
+    # access check reads this list, so changing STUDY_CASES_PER_ARM or the
+    # case set later cannot silently reassign a doctor who has already started.
+    case_schedule: Mapped[list] = mapped_column(
+        JSON().with_variant(JSONB(), "postgresql"), nullable=False
+    )
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
     withdrawn_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
 
@@ -289,39 +296,57 @@ def invite_is_usable(invite: StudyInvite, now: datetime | None = None) -> bool:
     return True
 
 
+# Wrong-code lockout. A visitor identified by a trusted proxy header gets
+# VISITOR_MAX_FAILURES wrong codes, then waits LOCKOUT_SECONDS. Without that
+# header every doctor may share one address (the proxy's), so the limit is
+# SHARED_MAX_FAILURES instead: one person cannot lock everyone out, and with
+# ~1e9 possible codes 100 guesses per 5 minutes still makes guessing hopeless.
+VISITOR_MAX_FAILURES = 10
+SHARED_MAX_FAILURES = 100
+LOCKOUT_SECONDS = 300
+FAILURE_WINDOW_SECONDS = 3600.0
+
+
 @dataclass
 class RateLimitBucket:
     failures: int = 0
     window_start: float = 0.0
+    locked_until: float = 0.0
 
 
 _RATE_LIMIT: dict[str, RateLimitBucket] = {}
-_RATE_LIMIT_MAX = 10
-_RATE_LIMIT_WINDOW = 3600.0
 
 
 def reset_rate_limits() -> None:
     _RATE_LIMIT.clear()
 
 
-def record_failed_attempt(client_ip: str) -> int:
+def record_failed_attempt(key: str, *, max_failures: int = VISITOR_MAX_FAILURES) -> int:
+    """Count one wrong code for ``key``; the ``max_failures``-th starts a lockout.
+
+    Failures older than FAILURE_WINDOW_SECONDS are forgotten, and a lockout
+    starts the count again from zero. Returns the failures now counted.
+    """
     now = time.time()
-    bucket = _RATE_LIMIT.get(client_ip)
-    if bucket is None or now - bucket.window_start >= _RATE_LIMIT_WINDOW:
-        bucket = RateLimitBucket(failures=0, window_start=now)
+    bucket = _RATE_LIMIT.get(key)
+    if bucket is None or now - bucket.window_start >= FAILURE_WINDOW_SECONDS:
+        bucket = RateLimitBucket(window_start=now)
     bucket.failures += 1
-    _RATE_LIMIT[client_ip] = bucket
+    if bucket.failures >= max_failures:
+        bucket.locked_until = now + LOCKOUT_SECONDS
+        bucket.failures = 0
+        bucket.window_start = now
+    _RATE_LIMIT[key] = bucket
     return bucket.failures
 
 
-def rate_limit_exceeded(client_ip: str) -> bool:
-    bucket = _RATE_LIMIT.get(client_ip)
+def lockout_seconds_remaining(key: str) -> int:
+    """Whole seconds until ``key`` may try again; 0 when it is not locked out."""
+    bucket = _RATE_LIMIT.get(key)
     if bucket is None:
-        return False
-    now = time.time()
-    if now - bucket.window_start >= _RATE_LIMIT_WINDOW:
-        return False
-    return bucket.failures >= _RATE_LIMIT_MAX
+        return 0
+    remaining = bucket.locked_until - time.time()
+    return max(0, math.ceil(remaining))
 
 
 def cases_per_arm_for_usual_vs(case_count: int) -> int:
@@ -360,7 +385,10 @@ __all__ = [
     "mint_session_token",
     "normalize_invite_code",
     "participant_id_for_index",
-    "rate_limit_exceeded",
+    "LOCKOUT_SECONDS",
+    "SHARED_MAX_FAILURES",
+    "VISITOR_MAX_FAILURES",
+    "lockout_seconds_remaining",
     "record_failed_attempt",
     "reset_rate_limits",
     "verify_token",

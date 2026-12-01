@@ -145,12 +145,34 @@ def require_api_key_when_enrollment_locked(
     return None
 
 
-def _schedule_for_participant(
+def schedule_for_participant(
     participant: StudyParticipant,
     loaded: LoadedCaseSet,
 ) -> list[tuple[str, str]]:
+    """The (case, arm) list saved at enrollment, checked against the loaded case set.
+
+    Never recomputed: a doctor's cases stay the ones they were given. If the
+    case set no longer holds one of them, refuse loudly rather than hand the
+    doctor a different list mid-study.
+    """
+    schedule = [(str(case_id), str(arm)) for case_id, arm in participant.case_schedule]
+    known = {c.case_id for c in loaded.case_set.cases}
+    missing = sorted({case_id for case_id, _ in schedule} - known)
+    if missing:
+        raise HTTPException(
+            status_code=409,
+            detail=(
+                "This participant's saved case list includes cases the current case set "
+                f"does not have ({', '.join(missing)}). Contact the study team."
+            ),
+        )
+    return schedule
+
+
+def new_participant_schedule(reviewer_index: int, loaded: LoadedCaseSet) -> list[list[str]]:
+    """The schedule to save for a newly enrolled participant (JSON-ready pairs)."""
     case_ids = [c.case_id for c in loaded.case_set.cases]
-    return participant_case_schedule(participant.reviewer_index, case_ids)
+    return [[case_id, arm] for case_id, arm in participant_case_schedule(reviewer_index, case_ids)]
 
 
 def _participant_row(
@@ -296,7 +318,7 @@ def read_case(
             raise HTTPException(status_code=401, detail="invalid or expired token")
         if participant.withdrawn_at is not None:
             raise HTTPException(status_code=403, detail="participant has withdrawn")
-        schedule = _schedule_for_participant(participant, loaded)
+        schedule = schedule_for_participant(participant, loaded)
         if not schedule_contains(schedule, case_id=case_id, arm=arm):
             raise HTTPException(status_code=403, detail="case not in participant schedule")
     if arm not in ARMS:
@@ -314,7 +336,7 @@ def read_recall_options(
     participant: StudyParticipant | None = Depends(enrolled_participant_when_required),
 ) -> RecallResponse:
     if participant is not None and case_id not in {
-        scheduled for scheduled, _ in _schedule_for_participant(participant, loaded)
+        scheduled for scheduled, _ in schedule_for_participant(participant, loaded)
     }:
         raise HTTPException(status_code=403, detail="case not in participant schedule")
     case = next((c for c in loaded.case_set.cases if c.case_id == case_id), None)
@@ -457,7 +479,7 @@ def create_study_chat_session(
         if participant is None:
             raise HTTPException(status_code=401, detail="missing bearer token")
         owner_id = participant.participant_id
-        schedule = _schedule_for_participant(participant, loaded)
+        schedule = schedule_for_participant(participant, loaded)
         if mode == "athena_full" and not schedule_contains(
             schedule, case_id=body.case_id, arm="athena_full"
         ):
@@ -589,7 +611,7 @@ def write_events(
     if token_participant is not None:
         participant = _participant_row(token_participant, db)
         if participant is not None:
-            schedule = _schedule_for_participant(participant, loaded)
+            schedule = schedule_for_participant(participant, loaded)
     for event in body.events:
         if event.case_id not in known:
             raise HTTPException(status_code=422, detail=f"unknown study case {event.case_id!r}")

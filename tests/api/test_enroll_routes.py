@@ -417,10 +417,12 @@ def test_admin_csv_requires_key_and_events_are_pseudonymous(client, db_engine):
     assert "pat@example.org" in parts
 
 
-def test_rate_limit_on_failed_attempts(client, db_engine):
+def test_rate_limit_on_failed_attempts(client, db_engine, monkeypatch):
+    monkeypatch.setenv("STUDY_TRUSTED_IP_HEADER", "x-real-ip")
+    visitor = {"X-Real-IP": "203.0.113.7"}
     for _ in range(10):
-        client.post("/api/study/enroll/code", json={"code": "ATH-0000-00"})
-    resp = client.post("/api/study/enroll/code", json={"code": "ATH-0000-00"})
+        client.post("/api/study/enroll/code", json={"code": "ATH-0000-00"}, headers=visitor)
+    resp = client.post("/api/study/enroll/code", json={"code": "ATH-0000-00"}, headers=visitor)
     assert resp.status_code == 429
 
 

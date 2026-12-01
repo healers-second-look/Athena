@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
-import { describe, expect, it, vi, beforeEach } from 'vitest'
-import Join, { ENROLL_SESSION_KEY, normalizeInviteCode } from './Join.jsx'
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
+import Join, { ENROLL_SESSION_KEY, normalizeInviteCode, retryAfterSeconds } from './Join.jsx'
 
 const enrollCode = vi.fn()
 const enrollResume = vi.fn()
@@ -71,5 +71,59 @@ describe('Join', () => {
 
     await waitFor(() => expect(screen.getByText(/already used/i)).toBeInTheDocument())
     expect(screen.getByLabelText(/email/i)).toBeInTheDocument()
+  })
+})
+
+describe('retryAfterSeconds', () => {
+  it('reads the wait from a 429 body', () => {
+    const body = JSON.stringify({ detail: { message: 'x', retry_after_seconds: 300 } })
+    expect(retryAfterSeconds({ body })).toBe(300)
+  })
+
+  it('returns null for an unexpected body', () => {
+    expect(retryAfterSeconds({ body: 'not json' })).toBeNull()
+    expect(retryAfterSeconds({ body: JSON.stringify({ detail: 'too many' }) })).toBeNull()
+  })
+})
+
+describe('Join lockout', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    enrollCode.mockReset()
+    getStudyToken.mockReturnValue('')
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('counts down after too many wrong codes, then lets the doctor try again', async () => {
+    const err = new Error('locked')
+    err.status = 429
+    err.body = JSON.stringify({ detail: { message: 'wait', retry_after_seconds: 300 } })
+    enrollCode.mockRejectedValue(err)
+
+    render(
+      <MemoryRouter>
+        <Join />
+      </MemoryRouter>,
+    )
+
+    fireEvent.change(screen.getByLabelText(/invite code/i), { target: { value: 'ATH-ABCD-EF' } })
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+
+    await waitFor(() => expect(screen.getByText(/try again in 5:00/i)).toBeInTheDocument())
+    expect(screen.getByRole('button', { name: /continue/i })).toBeDisabled()
+
+    await act(async () => {
+      vi.advanceTimersByTime(61_000)
+    })
+    expect(screen.getByText(/try again in 3:59/i)).toBeInTheDocument()
+
+    await act(async () => {
+      vi.advanceTimersByTime(240_000)
+    })
+    expect(screen.queryByText(/try again in/i)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /continue/i })).not.toBeDisabled()
   })
 })

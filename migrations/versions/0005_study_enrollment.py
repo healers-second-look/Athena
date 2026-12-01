@@ -49,6 +49,7 @@ def upgrade() -> None:
         sa.Column("has_uptodate", sa.Boolean, nullable=False),
         sa.Column("has_nccn", sa.Boolean, nullable=False),
         sa.Column("ai_familiarity", sa.Integer, nullable=False),
+        sa.Column("case_schedule", postgresql.JSONB, nullable=False),
         sa.Column("created_at", sa.TIMESTAMP(timezone=True), nullable=False),
         sa.Column("withdrawn_at", sa.TIMESTAMP(timezone=True), nullable=True),
     )

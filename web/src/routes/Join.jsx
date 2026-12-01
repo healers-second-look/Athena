@@ -12,6 +12,22 @@ export function normalizeInviteCode(raw) {
   return raw.replace(/\s/g, '').toUpperCase()
 }
 
+/** Seconds to wait from a 429 response body, or null if it does not say. */
+export function retryAfterSeconds(err) {
+  try {
+    const seconds = JSON.parse(err.body)?.detail?.retry_after_seconds
+    return Number.isFinite(seconds) && seconds > 0 ? seconds : null
+  } catch {
+    return null
+  }
+}
+
+function formatWait(seconds) {
+  const m = Math.floor(seconds / 60)
+  const s = String(seconds % 60).padStart(2, '0')
+  return `${m}:${s}`
+}
+
 export default function Join() {
   const navigate = useNavigate()
   const [code, setCode] = useState('')
@@ -19,10 +35,37 @@ export default function Join() {
   const [resumeMode, setResumeMode] = useState(false)
   const [error, setError] = useState(null)
   const [busy, setBusy] = useState(false)
+  const [lockedUntil, setLockedUntil] = useState(null)
+  const [now, setNow] = useState(() => Date.now())
 
   useEffect(() => {
     if (getStudyToken()) navigate('/study', { replace: true })
   }, [navigate])
+
+  useEffect(() => {
+    if (!lockedUntil) return undefined
+    const id = setInterval(() => {
+      const t = Date.now()
+      setNow(t)
+      if (t >= lockedUntil) setLockedUntil(null)
+    }, 1000)
+    return () => clearInterval(id)
+  }, [lockedUntil])
+
+  const waitSeconds = lockedUntil ? Math.max(0, Math.ceil((lockedUntil - now) / 1000)) : 0
+  const locked = waitSeconds > 0
+
+  const handleTooManyAttempts = (err) => {
+    const seconds = retryAfterSeconds(err)
+    if (seconds) {
+      const t = Date.now()
+      setNow(t)
+      setLockedUntil(t + seconds * 1000)
+      setError(null)
+    } else {
+      setError('Too many attempts. Try again later.')
+    }
+  }
 
   const onCodeChange = (e) => setCode(normalizeInviteCode(e.target.value))
 
@@ -45,7 +88,7 @@ export default function Join() {
       navigate('/join/consent')
     } catch (err) {
       if (err.status === 409) setResumeMode(true)
-      else if (err.status === 429) setError('Too many attempts. Try again later.')
+      else if (err.status === 429) handleTooManyAttempts(err)
       else setError('We could not verify that invite code. Check it and try again.')
     } finally {
       setBusy(false)
@@ -61,7 +104,7 @@ export default function Join() {
       setStudyToken(data.token)
       navigate('/study')
     } catch (err) {
-      if (err.status === 429) setError('Too many attempts. Try again later.')
+      if (err.status === 429) handleTooManyAttempts(err)
       else setError('We could not resume with those details. Check your code and email.')
     } finally {
       setBusy(false)
@@ -92,7 +135,7 @@ export default function Join() {
               required
             />
           </label>
-          <button type="submit" className="study-button" disabled={busy || !code.trim()}>
+          <button type="submit" className="study-button" disabled={busy || locked || !code.trim()}>
             Continue
           </button>
         </form>
@@ -107,7 +150,7 @@ export default function Join() {
             Email
             <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
           </label>
-          <button type="submit" className="study-button" disabled={busy || !code.trim() || !email.trim()}>
+          <button type="submit" className="study-button" disabled={busy || locked || !code.trim() || !email.trim()}>
             Resume
           </button>
           <button type="button" className="study-button study-button--ghost" onClick={() => setResumeMode(false)}>
@@ -115,6 +158,12 @@ export default function Join() {
           </button>
         </form>
       )}
+
+      {locked ? (
+        <p className="study-log-error" role="alert">
+          Too many wrong codes. You can try again in {formatWait(waitSeconds)}.
+        </p>
+      ) : null}
 
       {error ? (
         <p className="study-log-error" role="alert">

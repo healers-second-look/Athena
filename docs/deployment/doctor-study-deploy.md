@@ -35,7 +35,7 @@ Nothing here has been run against a real Railway project yet.
 
 ### Client IPs
 
-By default the wrong-code limit sees the proxy's address, so all doctors share 10 failed attempts an hour. Railway documents `X-Real-IP` but does not say it overwrites a client-sent value. Before setting `STUDY_TRUSTED_IP_HEADER=x-real-ip`, send a request with a fake `X-Real-IP` and confirm the stored consent IP is not the fake one.
+With `STUDY_TRUSTED_IP_HEADER` set, each visitor gets 10 wrong invite codes, then waits 5 minutes (the join page shows a countdown). Without it the API may see only the proxy's address, so all doctors share one count; that shared limit is 100 wrong codes before the 5-minute wait, so one person cannot lock everyone out. Railway documents `X-Real-IP` but does not say it overwrites a client-sent value. Before setting `STUDY_TRUSTED_IP_HEADER=x-real-ip`, send a request with a fake `X-Real-IP` and confirm the stored consent IP is not the fake one.
 
 ## 2. Vercel (frontend)
 

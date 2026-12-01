@@ -16,7 +16,13 @@ from sqlalchemy.orm import Session
 
 from secondlook.api.auth import require_api_key
 from secondlook.api.deps import get_session
-from secondlook.api.routes.study import LoadedCaseSet, ScheduleItem, get_case_set
+from secondlook.api.routes.study import (
+    LoadedCaseSet,
+    ScheduleItem,
+    get_case_set,
+    new_participant_schedule,
+    schedule_for_participant,
+)
 from secondlook.study.enrollment import (
     ALL_CHECKBOX_IDS,
     CONSENT_VERSION,
@@ -24,9 +30,11 @@ from secondlook.study.enrollment import (
     GENERIC_CODE_ERROR,
     GENERIC_RESUME_ERROR,
     REQUIRED_CHECKBOX_IDS,
+    SHARED_MAX_FAILURES,
     SPECIALTIES,
     TOKEN_TYPE_ENROLL,
     TOKEN_TYPE_SESSION,
+    VISITOR_MAX_FAILURES,
     InvalidToken,
     StudyConsent,
     StudyInvite,
@@ -35,15 +43,14 @@ from secondlook.study.enrollment import (
     invite_from_code,
     invite_is_usable,
     load_consent_markdown,
+    lockout_seconds_remaining,
     mint_enrollment_token,
     mint_session_token,
     participant_id_for_index,
-    rate_limit_exceeded,
     record_failed_attempt,
     verify_token,
 )
 from secondlook.study.events import StudyEvent
-from secondlook.study.schedule import participant_case_schedule
 
 router = APIRouter(tags=["study-enrollment"])
 
@@ -51,17 +58,49 @@ router = APIRouter(tags=["study-enrollment"])
 STUDY_TRUSTED_IP_HEADER_ENV = "STUDY_TRUSTED_IP_HEADER"
 
 
-def _client_ip(request: Request) -> str:
+def _trusted_client_ip(request: Request) -> str | None:
+    """The visitor's address from the configured proxy header, if there is one."""
     trusted = os.environ.get(STUDY_TRUSTED_IP_HEADER_ENV, "").strip()
-    if trusted:
-        raw = request.headers.get(trusted, "").strip()
-        if trusted.lower() == "x-forwarded-for":
-            hops = [h.strip() for h in raw.split(",") if h.strip()]
-            if hops:
-                return hops[-1]
-        elif raw:
-            return raw
+    if not trusted:
+        return None
+    raw = request.headers.get(trusted, "").strip()
+    if trusted.lower() == "x-forwarded-for":
+        hops = [h.strip() for h in raw.split(",") if h.strip()]
+        return hops[-1] if hops else None
+    return raw or None
+
+
+def _client_ip(request: Request) -> str:
+    trusted_ip = _trusted_client_ip(request)
+    if trusted_ip:
+        return trusted_ip
     return request.client.host if request.client else "unknown"
+
+
+def _attempt_limit(request: Request) -> tuple[str, int]:
+    """(bucket key, wrong codes allowed before a lockout) for this request.
+
+    With a trusted proxy header each visitor has their own small allowance.
+    Without one, the connection address may be the proxy's -- shared by every
+    doctor -- so the allowance is large enough that one person cannot lock
+    the others out.
+    """
+    trusted_ip = _trusted_client_ip(request)
+    if trusted_ip:
+        return f"visitor:{trusted_ip}", VISITOR_MAX_FAILURES
+    return f"conn:{_client_ip(request)}", SHARED_MAX_FAILURES
+
+
+def _refuse_if_locked_out(key: str) -> None:
+    wait = lockout_seconds_remaining(key)
+    if wait:
+        raise HTTPException(
+            status_code=429,
+            detail={
+                "message": "Too many wrong codes. Wait before trying again.",
+                "retry_after_seconds": wait,
+            },
+        )
 
 
 class EnrollCodeIn(BaseModel):
@@ -162,13 +201,12 @@ def enroll_code(
     request: Request,
     session: Session = Depends(get_session),
 ) -> EnrollCodeOut:
-    ip = _client_ip(request)
-    if rate_limit_exceeded(ip):
-        raise HTTPException(status_code=429, detail="too many attempts; try again later")
+    key, max_failures = _attempt_limit(request)
+    _refuse_if_locked_out(key)
 
     invite = invite_from_code(session, body.code)
     if invite is None or not invite_is_usable(invite):
-        record_failed_attempt(ip)
+        record_failed_attempt(key, max_failures=max_failures)
         raise HTTPException(status_code=404, detail=GENERIC_CODE_ERROR)
 
     if invite.participant_id:
@@ -243,6 +281,7 @@ def enroll_consent(
 def enroll_profile(
     body: EnrollProfileIn,
     session: Session = Depends(get_session),
+    loaded: LoadedCaseSet = Depends(get_case_set),
 ) -> EnrollTokenOut:
     invite_id = _invite_id_from_enrollment_token(body.enrollment_token)
     invite = session.get(StudyInvite, invite_id)
@@ -281,6 +320,7 @@ def enroll_profile(
             has_uptodate=body.has_uptodate,
             has_nccn=body.has_nccn,
             ai_familiarity=body.ai_familiarity,
+            case_schedule=new_participant_schedule(invite.reviewer_index, loaded),
             created_at=now,
         )
     )
@@ -297,18 +337,17 @@ def enroll_resume(
     request: Request,
     session: Session = Depends(get_session),
 ) -> EnrollTokenOut:
-    ip = _client_ip(request)
-    if rate_limit_exceeded(ip):
-        raise HTTPException(status_code=429, detail="too many attempts; try again later")
+    key, max_failures = _attempt_limit(request)
+    _refuse_if_locked_out(key)
 
     invite = invite_from_code(session, body.code)
     if invite is None or invite.participant_id is None:
-        record_failed_attempt(ip)
+        record_failed_attempt(key, max_failures=max_failures)
         raise HTTPException(status_code=404, detail=GENERIC_RESUME_ERROR)
 
     participant = session.get(StudyParticipant, invite.participant_id)
     if participant is None or participant.email.lower() != body.email.strip().lower():
-        record_failed_attempt(ip)
+        record_failed_attempt(key, max_failures=max_failures)
         raise HTTPException(status_code=404, detail=GENERIC_RESUME_ERROR)
 
     return EnrollTokenOut(
@@ -327,10 +366,8 @@ def enroll_me(
     if participant is None:
         raise HTTPException(status_code=401, detail="invalid or expired token")
 
-    cases = loaded.case_set.cases
-    case_ids = [c.case_id for c in cases]
-    pairs = participant_case_schedule(participant.reviewer_index, case_ids)
-    labels = {c.case_id: c.label for c in cases}
+    pairs = schedule_for_participant(participant, loaded)
+    labels = {c.case_id: c.label for c in loaded.case_set.cases}
 
     submitted = session.scalars(
         select(StudyEvent.case_id)
