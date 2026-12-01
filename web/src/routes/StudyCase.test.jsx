@@ -32,7 +32,6 @@ const findings = [
 
 const tasks = {
   evidence_lookup: { question: 'What guideline applies?' },
-  trial_match: { question: 'Which trial?', region: 'US', max_answers: 2 },
   decision_rationale: { prompt: 'Why this decision?' },
 }
 
@@ -122,7 +121,7 @@ async function submitEvidenceTask() {
   fireEvent.change(slider, { target: { value: '70' } })
   fireEvent.pointerUp(slider)
   fireEvent.click(screen.getByRole('button', { name: /^Continue$/i }))
-  await waitFor(() => expect(screen.getByText(/Trial matching/i)).toBeInTheDocument())
+  await waitFor(() => expect(screen.getByText(/Your assessment/i)).toBeInTheDocument())
 }
 
 describe('StudyCase enrolled layout', () => {
@@ -171,13 +170,7 @@ describe('StudyCase enrolled layout', () => {
 
     await startTasks()
     await submitEvidenceTask()
-    fireEvent.change(screen.getByLabelText(/Trial ID 1/i), { target: { value: 'NCT1' } })
-    const trialSlider = screen.getByRole('slider')
-    fireEvent.change(trialSlider, { target: { value: '60' } })
-    fireEvent.pointerUp(trialSlider)
-    fireEvent.click(screen.getByRole('button', { name: /^Continue$/i }))
-
-    await waitFor(() => expect(screen.getByText(/Your assessment/i)).toBeInTheDocument())
+    expect(screen.queryByText(/Trial matching/i)).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('radio', { name: /Valid and supported/i }))
     const assessSlider = screen.getByRole('slider')
     fireEvent.change(assessSlider, { target: { value: '80' } })

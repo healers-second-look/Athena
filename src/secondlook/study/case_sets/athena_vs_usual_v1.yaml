@@ -1,7 +1,6 @@
 # DRAFT — Athena vs usual care study case set (harness development only).
 #
-# NOT clinician-reviewed. Placeholder citations under example.org; trial registry
-# IDs (NCT00000000-SYN*) are synthetic placeholders. Requires clinician review
+# NOT clinician-reviewed. Placeholder citations under example.org. Requires clinician review
 # before any use with real participants. assert_eligible_for_study() refuses
 # this set on purpose.
 #
@@ -10,7 +9,7 @@
 set_id: athena_vs_usual_v1
 version: 1
 review_status: unreviewed
-notes: "Draft Athena vs usual-care set. Unreviewed; placeholder citations and trial IDs."
+notes: "Draft Athena vs usual-care set. Unreviewed; placeholder citations."
 cases:
   # ---------------------------------------------------------------- avu-001 (change_independent seed)
   - case_id: avu-001
@@ -72,15 +71,6 @@ cases:
           - {id: SYN-A1-GL1, url: "https://example.org/synthetic/a1-gl1", name: "Synthetic trial summary placeholder"}
         acceptable_answers:
           - "Continue until progression"
-      trial_match:
-        question: "Which open trials might this patient qualify for at progression?"
-        region: both
-        snapshot_date: "2025-10-01"
-        eligible_trial_ids:
-          - NCT00000000-SYN1
-          - NCT00000001-SYN2
-          - NCT00000002-SYN3
-        max_answers: 2
       decision_rationale:
         prompt: "Briefly explain your management choice in one or two sentences."
   # ---------------------------------------------------------------- avu-002 (change_visible seed)
@@ -147,12 +137,5 @@ cases:
         gold_answer: "Fulvestrant or oral SERDs are preferred over continuing an AI after ESR1 LBD mutations."
         gold_sources:
           - {id: SYN-A2-GL1, url: "https://example.org/synthetic/a2-gl1", name: "Synthetic literature placeholder"}
-      trial_match:
-        question: "List trials recruiting HR+/HER2- patients with ESR1 mutations in your region."
-        region: india
-        snapshot_date: "2026-02-01"
-        eligible_trial_ids:
-          - NCT00000010-SYN4
-          - NCT00000011-SYN5
       decision_rationale:
         prompt: "Briefly explain your management choice in one or two sentences."

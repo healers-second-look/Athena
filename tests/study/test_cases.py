@@ -113,7 +113,7 @@ def test_unknown_key_inside_tasks_is_rejected():
 
 def test_missing_required_task_field_is_rejected():
     raw = yaml.safe_load(ATHENA_VS.read_text(encoding="utf-8"))
-    del raw["cases"][0]["tasks"]["trial_match"]["eligible_trial_ids"]
+    del raw["cases"][0]["tasks"]["evidence_lookup"]["gold_answer"]
     with pytest.raises(CaseSetError, match="missing required"):
         parse_case_set(raw)
 
@@ -263,3 +263,13 @@ def test_duplicate_or_empty_recall_distractors_are_rejected(pilot):
     errs = validate_case(replace(case, recall_distractors=("Same thing", "same thing", " ")))
     assert any("listed twice" in e for e in errs)
     assert any("is empty" in e for e in errs)
+
+
+def test_trial_match_task_is_no_longer_accepted():
+    # Dropped from the study: the Athena chat cannot search trials, so the
+    # task could not compare the two arms fairly. An old case file that still
+    # carries it must fail loudly rather than be half-read.
+    raw = yaml.safe_load(ATHENA_VS.read_text(encoding="utf-8"))
+    raw["cases"][0]["tasks"]["trial_match"] = {"question": "Which trial?"}
+    with pytest.raises(CaseSetError, match="unknown key"):
+        parse_case_set(raw)

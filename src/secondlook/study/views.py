@@ -77,19 +77,12 @@ class EvidenceLookupQuestionView(BaseModel):
     question: str
 
 
-class TrialMatchQuestionView(BaseModel):
-    question: str
-    region: str
-    max_answers: int
-
-
 class DecisionRationaleQuestionView(BaseModel):
     prompt: str
 
 
 class CaseTasksQuestionView(BaseModel):
     evidence_lookup: EvidenceLookupQuestionView
-    trial_match: TrialMatchQuestionView
     decision_rationale: DecisionRationaleQuestionView | None = None
 
 
@@ -192,11 +185,6 @@ def reviewer_view(case: StudyCase, arm: str) -> ReviewerCaseView:
         t = case.tasks
         view.tasks = CaseTasksQuestionView(
             evidence_lookup=EvidenceLookupQuestionView(question=t.evidence_lookup.question),
-            trial_match=TrialMatchQuestionView(
-                question=t.trial_match.question,
-                region=t.trial_match.region,
-                max_answers=t.trial_match.max_answers,
-            ),
             decision_rationale=(
                 DecisionRationaleQuestionView(prompt=t.decision_rationale.prompt)
                 if t.decision_rationale is not None

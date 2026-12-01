@@ -142,24 +142,12 @@ class ReferenceDecision:
     acceptable: tuple[str, ...] = ()
 
 
-TRIAL_MATCH_REGIONS: frozenset[str] = frozenset({"india", "us", "both"})
-
-
 @dataclass(frozen=True)
 class EvidenceLookupTask:
     question: str
     gold_answer: str
     gold_sources: tuple[Citation, ...]
     acceptable_answers: tuple[str, ...] = ()
-
-
-@dataclass(frozen=True)
-class TrialMatchTask:
-    question: str
-    region: str
-    snapshot_date: str
-    eligible_trial_ids: tuple[str, ...]
-    max_answers: int = 3
 
 
 @dataclass(frozen=True)
@@ -170,7 +158,6 @@ class DecisionRationaleTask:
 @dataclass(frozen=True)
 class CaseTasks:
     evidence_lookup: EvidenceLookupTask
-    trial_match: TrialMatchTask
     decision_rationale: DecisionRationaleTask | None = None
 
 
@@ -297,32 +284,11 @@ def _parse_evidence_lookup(raw: Any, where: str) -> EvidenceLookupTask:
     )
 
 
-def _parse_trial_match(raw: Any, where: str) -> TrialMatchTask:
-    d = _take(
-        raw,
-        where,
-        ("question", "region", "snapshot_date", "eligible_trial_ids"),
-        ("max_answers",),
-    )
-    max_answers = d.get("max_answers", 3)
-    if not isinstance(max_answers, int) or isinstance(max_answers, bool):
-        raise CaseSetError(f"{where}.max_answers: must be an integer")
-    return TrialMatchTask(
-        question=str(d["question"]),
-        region=str(d["region"]),
-        snapshot_date=str(d["snapshot_date"]),
-        eligible_trial_ids=tuple(
-            str(x) for x in _seq(d["eligible_trial_ids"], f"{where}.eligible_trial_ids")
-        ),
-        max_answers=max_answers,
-    )
-
-
 def _parse_case_tasks(raw: Any, where: str) -> CaseTasks:
     d = _take(
         raw,
         where,
-        ("evidence_lookup", "trial_match"),
+        ("evidence_lookup",),
         ("decision_rationale",),
     )
     decision = None
@@ -331,7 +297,6 @@ def _parse_case_tasks(raw: Any, where: str) -> CaseTasks:
         decision = DecisionRationaleTask(prompt=str(rd["prompt"]))
     return CaseTasks(
         evidence_lookup=_parse_evidence_lookup(d["evidence_lookup"], f"{where}.evidence_lookup"),
-        trial_match=_parse_trial_match(d["trial_match"], f"{where}.trial_match"),
         decision_rationale=decision,
     )
 
@@ -630,19 +595,6 @@ def validate_case(case: StudyCase) -> list[str]:
             errs.append(f"{tp}.evidence_lookup: gold_answer must be non-empty")
         if not tasks.evidence_lookup.gold_sources:
             errs.append(f"{tp}.evidence_lookup: gold_sources must be non-empty")
-        if not tasks.trial_match.question.strip():
-            errs.append(f"{tp}.trial_match: question must be non-empty")
-        if tasks.trial_match.region not in TRIAL_MATCH_REGIONS:
-            errs.append(f"{tp}.trial_match: region must be one of {sorted(TRIAL_MATCH_REGIONS)}")
-        if _parse_date(tasks.trial_match.snapshot_date) is None:
-            errs.append(
-                f"{tp}.trial_match: snapshot_date {tasks.trial_match.snapshot_date!r} "
-                "is not an ISO date"
-            )
-        if not tasks.trial_match.eligible_trial_ids:
-            errs.append(f"{tp}.trial_match: eligible_trial_ids must be non-empty")
-        if tasks.trial_match.max_answers < 1:
-            errs.append(f"{tp}.trial_match: max_answers must be >= 1")
         if tasks.decision_rationale is not None and not tasks.decision_rationale.prompt.strip():
             errs.append(f"{tp}.decision_rationale: prompt must be non-empty")
     return errs

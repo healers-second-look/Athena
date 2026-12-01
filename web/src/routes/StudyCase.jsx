@@ -13,7 +13,6 @@ import {
   AssessmentFlagsStep,
   DecisionTaskStep,
   EvidenceLookupForm,
-  TrialMatchForm,
 } from '../components/study/TaskForms.jsx'
 import ChatInterface from './ChatInterface.jsx'
 
@@ -63,32 +62,20 @@ function EnrolledTasksPanel({ phase, data, tasks, assessmentSnapshot, setAssessm
     )
   }
 
-  if (phase === 't2' && tasks) {
-    return (
-      <TrialMatchForm
-        question={tasks.trial_match.question}
-        region={tasks.trial_match.region}
-        maxAnswers={tasks.trial_match.max_answers}
-        onEvent={logger.log}
-        onSubmit={() => setPhase('t3')}
-      />
-    )
-  }
-
-  if (phase === 't3') {
+  if (phase === 't2') {
     return (
       <AssessmentFlagsStep
         findings={data.findings}
         onEvent={logger.log}
         onSubmit={(snapshot) => {
           setAssessmentSnapshot(snapshot)
-          setPhase('t4')
+          setPhase('t3')
         }}
       />
     )
   }
 
-  if (phase === 't4') {
+  if (phase === 't3') {
     return (
       <DecisionTaskStep
         options={data.decision_options}
@@ -235,7 +222,7 @@ export default function StudyCase({
 
   const startTasks = () => {
     if (tasks) setPhase('t1')
-    else setPhase('t3')
+    else setPhase('t2')
     setMobileTab('tasks')
   }
 
@@ -306,9 +293,8 @@ export default function StudyCase({
           ) : (
             <span className="small muted study-bar-step">
               {phase === 't1' ? 'Task 1 — Evidence' : null}
-              {phase === 't2' ? 'Task 2 — Trials' : null}
-              {phase === 't3' ? 'Task 3 — Assessment' : null}
-              {phase === 't4' ? 'Task 4 — Decision' : null}
+              {phase === 't2' ? 'Task 2 — Assessment' : null}
+              {phase === 't3' ? 'Task 3 — Decision' : null}
             </span>
           )}
         </header>
