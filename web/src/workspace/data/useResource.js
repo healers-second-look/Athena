@@ -204,3 +204,28 @@ export async function interpretReview(caseId, body) {
 export async function applyReviewPlan(caseId, body) {
   return http.post(`/api/cases/${caseId}/review/apply`, body)
 }
+
+export function useThreads(caseId) {
+  return useFetch(caseId ? `/api/cases/${caseId}/threads` : null, { enabled: Boolean(caseId) })
+}
+
+export function useThread(threadId) {
+  return useFetch(threadId ? `/api/threads/${threadId}` : null, { enabled: Boolean(threadId) })
+}
+
+export function useTrials(caseId) {
+  return useFetch(caseId ? `/api/cases/${caseId}/trials` : null, { enabled: Boolean(caseId) })
+}
+
+export function useAccessPathways(drug) {
+  const path = useMemo(() => {
+    if (!drug) return null
+    const params = new URLSearchParams({ drug, country: 'india' })
+    return `/api/access-pathways?${params}`
+  }, [drug])
+  return useFetch(path, { enabled: Boolean(drug) })
+}
+
+export async function askAthena(caseId, body, opts = {}) {
+  return http.post(`/api/cases/${caseId}/ask`, body, opts)
+}

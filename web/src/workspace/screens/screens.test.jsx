@@ -5,6 +5,7 @@ import { PatientsScreen } from './PatientsScreen.jsx'
 import { NewPatientPanel } from './NewPatientPanel.jsx'
 import { CaseStrip } from './case/CaseStrip.jsx'
 import { OverviewTab } from './case/OverviewTab.jsx'
+import { AskProvider } from '../ask/AskContext.jsx'
 import { ToastProvider } from '../components/Toast.jsx'
 import { ThemeProvider } from '../theme/ThemeProvider.jsx'
 
@@ -127,12 +128,14 @@ describe('workspace screens', () => {
   it('overview shows mark as seen for changes', async () => {
     const onSeen = vi.fn()
     wrap(
-      <OverviewTab
-        caseId="case-1"
-        summary={{ current_state: { alterations: [], labs: [] }, open_questions: [] }}
-        changes={{ changes: [{ summary: 'New lab', triggering_event_id: 'e1' }] }}
-        onSeen={onSeen}
-      />,
+      <AskProvider compact={false}>
+        <OverviewTab
+          caseId="case-1"
+          summary={{ current_state: { alterations: [], labs: [] }, open_questions: [] }}
+          changes={{ changes: [{ summary: 'New lab', triggering_event_id: 'e1' }] }}
+          onSeen={onSeen}
+        />
+      </AskProvider>,
     )
     fireEvent.click(screen.getByRole('button', { name: /Mark as seen/i }))
     await waitFor(() => expect(onSeen).toHaveBeenCalled())

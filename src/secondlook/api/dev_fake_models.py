@@ -191,6 +191,184 @@ def dev_parse_review_instruction(
     }
 
 
+_DEV_SCRIPTED_SOURCES: dict[str, dict[str, Any]] = {
+    "civic:310": {
+        "title": "PIK3CA E542K — CIViC evidence",
+        "summary": "Documented variant evidence in harness_check.",
+        "evidence_level": "B",
+        "citation_url": "https://civicdb.org/evidence/310",
+        "kind": "evidence_item",
+        "gene": "PIK3CA",
+        "variant": "E542K",
+    },
+    "civic:311": {
+        "title": "PIK3CA E542K — additional CIViC item",
+        "summary": "Supporting documented evidence.",
+        "evidence_level": "B",
+        "citation_url": "https://civicdb.org/evidence/311",
+        "kind": "evidence_item",
+        "gene": "PIK3CA",
+        "variant": "E542K",
+    },
+    "civic:241": {
+        "title": "ERBB2 (HER2) — CIViC evidence",
+        "summary": "HER2 alteration evidence.",
+        "evidence_level": "B",
+        "citation_url": "https://civicdb.org/evidence/241",
+        "kind": "evidence_item",
+        "gene": "ERBB2",
+        "variant": "amplification",
+    },
+}
+
+
+def _fetch_graph_source(graph: Any, source_id: str) -> dict[str, Any] | None:
+    if graph is None:
+        return None
+    try:
+        cypher = (
+            "MATCH (e) WHERE coalesce(e.id, e.source_id, e.registry_id) = $id "
+            "RETURN e.title, e.summary, e.evidence_level, e.citation_url, "
+            "labels(e), e.gene, e.variant, e.drug, e.disease"
+        )
+        rows = graph.query(cypher, params={"id": source_id}).result_set
+        if not rows:
+            return None
+        row = rows[0]
+        labels = row[4] or []
+        kind = "trial" if "Trial" in labels else "evidence_item"
+        return {
+            "title": str(row[0] or source_id),
+            "summary": str(row[1] or "Documented in knowledge graph."),
+            "evidence_level": row[2],
+            "citation_url": row[3],
+            "kind": kind,
+            "gene": row[5],
+            "variant": row[6],
+            "drug": row[7],
+            "disease": row[8],
+        }
+    except (OSError, ConnectionError, LookupError, ValueError, AttributeError, TypeError):
+        return None
+
+
+def _source_bundle(graph: Any, source_ids: tuple[str, ...]) -> dict[str, dict[str, Any]]:
+    out: dict[str, dict[str, Any]] = {}
+    for sid in source_ids:
+        stub = _DEV_SCRIPTED_SOURCES.get(sid)
+        live = _fetch_graph_source(graph, sid)
+        if live:
+            merged = {k: v for k, v in live.items() if v is not None}
+            out[sid] = {**stub, **merged} if stub else live
+        elif stub:
+            out[sid] = dict(stub)
+        else:
+            out[sid] = {
+                "title": sid,
+                "summary": "Scripted dev source.",
+                "kind": "evidence_item",
+            }
+    return out
+
+
+def dev_scripted_agent_result(question: str, *, graph: Any = None) -> Any:
+    """Deterministic agent answers for local dev (cites harness_check ids when possible)."""
+    from secondlook.agent.contract import Claim
+    from secondlook.agent.loop import AgentResult
+    from secondlook.agent.verify import DroppedClaim
+    from secondlook.llm.types import Usage
+
+    q = question.strip().lower()
+    if "zzfake" in q or "mxxphantom" in q:
+        return AgentResult(
+            answer="",
+            claims=(),
+            dropped_claims=(),
+            refusal="no_verified_evidence",
+            sources={},
+            tool_calls=(),
+            steps=1,
+            usage=Usage(),
+            cost_usd=0.0,
+            trace_id="dev-fake-refusal",
+            notes=(),
+        )
+    if "budget_exhausted" in q or q.startswith("trigger budget"):
+        return AgentResult(
+            answer="",
+            claims=(),
+            dropped_claims=(),
+            refusal="budget_exhausted",
+            sources={},
+            tool_calls=(),
+            steps=1,
+            usage=Usage(),
+            cost_usd=0.0,
+            trace_id="dev-fake-budget",
+            notes=(),
+        )
+    if "removed claim" in q or "drop one claim" in q:
+        kept = Claim(
+            text="Alpelisib has documented evidence for PIK3CA E542K in breast cancer.",
+            source_ids=("civic:310",),
+        )
+        dropped = Claim(
+            text="This claim has no graph support and must be removed.",
+            source_ids=("civic:999999",),
+        )
+        sources = _source_bundle(graph, ("civic:310",))
+        return AgentResult(
+            answer=(
+                "- Alpelisib has documented evidence for PIK3CA E542K in breast cancer. [civic:310]"
+            ),
+            claims=(kept,),
+            dropped_claims=(DroppedClaim(claim=dropped, reason="source_not_in_tool_results"),),
+            refusal=None,
+            sources=sources,
+            tool_calls=(),
+            steps=2,
+            usage=Usage(),
+            cost_usd=0.0,
+            trace_id="dev-fake-dropped",
+            notes=(),
+        )
+    if "her2" in q or "erbb2" in q:
+        sids = ("civic:241",)
+        text = (
+            "Documented evidence items describe ERBB2 (HER2) alterations relevant to breast cancer."
+        )
+        claims = (Claim(text=text, source_ids=sids),)
+        sources = _source_bundle(graph, sids)
+    elif "palbociclib" in q or "pik3ca" in q or "e542k" in q:
+        sids = ("civic:310", "civic:311")
+        text = (
+            "After progression on palbociclib, documented evidence in the graph includes "
+            "PIK3CA E542K-linked items that physicians may review alongside the case record."
+        )
+        claims = (Claim(text=text, source_ids=sids),)
+        sources = _source_bundle(graph, sids)
+    else:
+        sids = ("civic:310",)
+        text = "CIViC documents PIK3CA E542K variant evidence for physician review."
+        claims = (Claim(text=text, source_ids=sids),)
+        sources = _source_bundle(graph, sids)
+
+    answer = f"- {claims[0].text} [{sids[0]}]"
+    return AgentResult(
+        answer=answer,
+        claims=claims,
+        dropped_claims=(),
+        refusal=None,
+        sources=sources,
+        tool_calls=(),
+        steps=2,
+        usage=Usage(),
+        cost_usd=0.0,
+        trace_id="dev-fake-scripted",
+        notes=(),
+    )
+
+
 class DevFakeReviewChatModel:
     """FakeChatModel that maps familiar dev phrases to review_edit JSON."""
 
@@ -218,5 +396,6 @@ __all__ = [
     "configure_dev_fake_models",
     "dev_fake_models_enabled",
     "dev_parse_review_instruction",
+    "dev_scripted_agent_result",
     "dev_transcript_header",
 ]

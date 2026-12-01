@@ -15,6 +15,7 @@ from secondlook.agent.loop import run_agent
 from secondlook.agent.tools import ToolContext, default_tools
 from secondlook.api.db import get_session
 from secondlook.api.deps import get_existing_case, get_existing_document, get_graph, get_store
+from secondlook.api.dev_fake_models import dev_fake_models_enabled, dev_scripted_agent_result
 from secondlook.api.principal import Principal, get_principal, get_staff_store
 from secondlook.api.schemas_workspace import (
     AccessPathwayItemView,
@@ -206,15 +207,18 @@ def ask_athena(
         thread_id = thread.id
 
     ctx = ToolContext(graph=graph, case_store=store)
-    result = run_agent(
-        question,
-        model=model,
-        tools=default_tools(),
-        ctx=ctx,
-        case_id=str(case.id),
-        budget=AgentBudget(),
-        self_check=True,
-    )
+    if dev_fake_models_enabled():
+        result = dev_scripted_agent_result(question, graph=graph)
+    else:
+        result = run_agent(
+            question,
+            model=model,
+            tools=default_tools(),
+            ctx=ctx,
+            case_id=str(case.id),
+            budget=AgentBudget(),
+            self_check=True,
+        )
     _, athena = threads.append_turns(
         thread_id,
         question=question,
@@ -366,6 +370,15 @@ def read_thread(
     )
 
 
+#: Curated pathway files store ISO country codes; the UI sends plain names.
+_COUNTRY_CODES = {"india": "IN", "in": "IN", "us": "US", "usa": "US", "united states": "US"}
+
+
+def _country_code(country: str) -> str:
+    value = country.strip()
+    return _COUNTRY_CODES.get(value.lower(), value.upper())
+
+
 @access_router.get("/access-pathways", response_model=AccessPathwayListResponse)
 def read_access_pathways(
     drug: str = Query(min_length=1),
@@ -376,7 +389,7 @@ def read_access_pathways(
 ) -> AccessPathwayListResponse:
     kind, actor_id = _audit_actor(principal)
     try:
-        outcome = query_access_pathways(drug, country, graph=graph)
+        outcome = query_access_pathways(drug, _country_code(country), graph=graph)
     except (OSError, ConnectionError, LookupError, ValueError):
         staff_store.append_audit(
             actor_kind=kind,

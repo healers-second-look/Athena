@@ -5,6 +5,10 @@ import { Icon } from '../../../components/Icon.jsx'
 import { useReducedMotion } from '../../../hooks/useReducedMotion.js'
 import { useMediaQuery } from '../../../hooks/useMediaQuery.js'
 import { t } from '../../../i18n/index.js'
+import { IconButton } from '../../../components/IconButton.jsx'
+import { useAskContext } from '../../../ask/AskContext.jsx'
+import { proposalQuestion } from '../../../ask/askPrefill.js'
+import { useCase } from '../../../data/useResource.js'
 import {
   cardShowsVerified,
   effectiveLowConfidenceFields,
@@ -59,6 +63,7 @@ function useSwipeActions({ enabled, onAccept, onReject }) {
 
 export function ProposalCard({
   proposal,
+  caseId,
   selected,
   sourceViewed,
   onSelect,
@@ -67,6 +72,8 @@ export function ProposalCard({
   onReject,
   onCompare,
 }) {
+  const { openAsk, setRailOpen } = useAskContext()
+  const { data: summary } = useCase(caseId)
   const touch = useMediaQuery('(hover: none) and (pointer: coarse)')
   const low = isLowRisk(proposal)
   const acceptBlocked = !low && !sourceViewed
@@ -112,6 +119,18 @@ export function ProposalCard({
         <div className="ws-proposal-card__meta">
           <span className="ws-chip ws-chip--ghost">{provenanceLabel(proposal)}</span>
           <VerifiedBadge proposal={proposal} />
+          {caseId ? (
+            <IconButton
+              className="ws-ask-about"
+              icon="chat"
+              label={t('ask.aboutThis')}
+              onClick={(e) => {
+                e.stopPropagation()
+                openAsk({ question: proposalQuestion(proposal, summary), mode: 'rail' })
+                setRailOpen(true)
+              }}
+            />
+          ) : null}
         </div>
         {lowFields.length ? (
           <p className="ws-helper ws-helper--caution">

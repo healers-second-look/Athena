@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { ThemeProvider } from '../../../theme/ThemeProvider.jsx'
 import { ToastProvider } from '../../../components/Toast.jsx'
 import { ReviewTab } from './ReviewTab.jsx'
+import { AskProvider } from '../../../ask/AskContext.jsx'
 import { cardShowsVerified, isLowRisk } from './reviewUtils.js'
 
 vi.mock('../../../data/useResource.js', () => ({
@@ -79,7 +80,9 @@ describe('ReviewTab', () => {
       <MemoryRouter>
         <ThemeProvider>
           <ToastProvider>
-            <ReviewTab caseId="case-1" />
+            <AskProvider compact={false}>
+              <ReviewTab caseId="case-1" />
+            </AskProvider>
           </ToastProvider>
         </ThemeProvider>
       </MemoryRouter>,

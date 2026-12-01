@@ -9,14 +9,25 @@ import { Alert } from '../../components/Alert.jsx'
 import { t } from '../../i18n/index.js'
 import { useCaseUpload } from './CaseUploadContext.jsx'
 import { ProvenanceDrawer, SourceChip } from './ProvenanceDrawer.jsx'
+import { IconButton } from '../../components/IconButton.jsx'
+import { useAskContext } from '../../ask/AskContext.jsx'
+import { factQuestion } from '../../ask/askPrefill.js'
 
-function FactRow({ label, value, fact, onProvenance }) {
+function FactRow({ label, value, fact, onProvenance, onAsk }) {
   return (
     <dl className="ws-dl-row">
       <dt>{label}</dt>
       <dd className="ws-dl-row__value">{value}</dd>
       <dd className="ws-dl-row__source">
         <SourceChip source={fact?.source} occurredAt={fact?.occurred_at} onOpen={() => onProvenance(fact)} />
+        {onAsk ? (
+          <IconButton
+            className="ws-ask-about"
+            icon="chat"
+            label={t('ask.aboutThis')}
+            onClick={() => onAsk(fact, label)}
+          />
+        ) : null}
       </dd>
     </dl>
   )
@@ -33,7 +44,17 @@ function groupChanges(changes) {
 }
 
 export function OverviewTab({ caseId, summary, changes, onSeen }) {
+  const { openAsk, setRailOpen } = useAskContext()
   const { openUpload } = useCaseUpload()
+  const askFromFact = (fact, label) => {
+    const gene = fact?.gene || label
+    const variant = fact?.variant || (typeof fact?.value === 'string' ? fact.value : '')
+    openAsk({
+      question: factQuestion({ gene, variant, cancerType: summary?.cancer_type }),
+      mode: 'rail',
+    })
+    setRailOpen(true)
+  }
   const { data: proposals, revalidate: refreshProposals } = useProposals(caseId)
   const correction = useCorrectionExpand()
   const pending = useMemo(
@@ -110,6 +131,7 @@ export function OverviewTab({ caseId, summary, changes, onSeen }) {
               value={`${a.variant}${a.vaf != null ? ` · VAF ${Math.round(a.vaf * 100)}%` : ''}`}
               fact={a}
               onProvenance={setProvFact}
+              onAsk={askFromFact}
             />
           ))}
           {(cs.biomarkers || []).map((b) => (
@@ -119,6 +141,7 @@ export function OverviewTab({ caseId, summary, changes, onSeen }) {
               value={`${b.value}${b.unit ? ` ${b.unit}` : ''}`}
               fact={b}
               onProvenance={setProvFact}
+              onAsk={askFromFact}
             />
           ))}
         </Card>
@@ -132,6 +155,7 @@ export function OverviewTab({ caseId, summary, changes, onSeen }) {
               value={`${tr.regimen} · ${tr.action}`}
               fact={tr}
               onProvenance={setProvFact}
+              onAsk={askFromFact}
             />
           ))}
         </Card>
