@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from secondlook.llm.prompts import _agent as _agent  # noqa: F401
+from secondlook.llm.prompts import _ingest as _ingest  # noqa: F401
 from secondlook.llm.prompts.registry import Prompt, register
 
 _CHAT_SYSTEM = (
