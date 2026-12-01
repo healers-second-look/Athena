@@ -41,12 +41,16 @@ function describe(event) {
     case 'TREATMENT_LINE':
       return `${p.regimen} ${p.action}${p.line ? `, line ${p.line}` : ''}${p.reason ? ` — ${p.reason}` : ''}`
     case 'DISEASE_ASSESSMENT':
-      return `${p.status}${p.sites?.length ? ` — ${p.sites.join(', ')}` : ''}`
+      return `${p.status}${p.modality ? ` (${p.modality})` : ''}${p.recist ? ` RECIST ${p.recist}` : ''}${p.sites?.length ? ` — ${p.sites.join(', ')}` : ''}${p.lesion_sites?.length ? ` lesions: ${p.lesion_sites.join(', ')}` : ''}`
     case 'CLINICAL_QUESTION':
       return p.text || 'clinical question recorded'
+    case 'PERFORMANCE_STATUS':
+      return `${p.scale} ${p.value}${p.assessed_on ? ` (${p.assessed_on})` : ''}`
+    case 'LAB_RESULT':
+      return `${p.analyte} ${p.value}${p.unit ? ` ${p.unit}` : ''}${p.flag ? ` [${p.flag}]` : ''}`
+    case 'COMORBIDITY':
+      return `${p.condition}${p.status ? ` (${p.status})` : ''}`
     default:
-      // The taxonomy is five types (case/models.py EVENT_TYPES). A sixth
-      // showing up should be visible, not silently blank.
       return `unrecognised event type: ${event.event_type}`
   }
 }

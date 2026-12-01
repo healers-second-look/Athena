@@ -15,12 +15,17 @@ from secondlook.case.state import CaseState, DiseaseAssessment
 
 UNCHANGED_REASON = "No tracked field changed between these states."
 
+_ABNORMAL_LAB_FLAGS = frozenset({"low", "high", "critical"})
+
 
 class ChangeKind(StrEnum):
     NEW_ALTERATION = "new_alteration"
     BIOMARKER_SHIFT = "biomarker_shift"
     TREATMENT_LINE_CHANGE = "treatment_line_change"
     DISEASE_PROGRESSION = "disease_progression"
+    PERFORMANCE_STATUS_CHANGE = "performance_status_change"
+    LAB_FLAG_CHANGE = "lab_flag_change"
+    NEW_COMORBIDITY = "new_comorbidity"
 
 
 @dataclass(frozen=True)
@@ -122,7 +127,72 @@ def compute_diff(
                 )
             )
 
-    # 4. Disease assessment changes — a new or different recorded status.
+    # 4a. Performance status — latest scale/value changed.
+    cur_perf = current.performance_status
+    if cur_perf is not None:
+        prev_perf = previous.performance_status
+        if (
+            prev_perf is None
+            or prev_perf.scale != cur_perf.scale
+            or prev_perf.value != cur_perf.value
+        ):
+            changes.append(
+                Change(
+                    kind=ChangeKind.PERFORMANCE_STATUS_CHANGE,
+                    summary=f"{cur_perf.scale} {cur_perf.value} recorded",
+                    detail={
+                        "scale": cur_perf.scale,
+                        "value": cur_perf.value,
+                        "from_scale": None if prev_perf is None else prev_perf.scale,
+                        "from_value": None if prev_perf is None else prev_perf.value,
+                    },
+                    triggering_event_id=cur_perf.event_id,
+                )
+            )
+
+    # 4b. Lab flag crossings into or out of abnormal.
+    for analyte in sorted(current.labs):
+        cur = current.labs[analyte]
+        prev = previous.labs.get(analyte)
+        prev_flag = None if prev is None else prev.flag
+        if prev is not None and prev_flag == cur.flag:
+            continue
+        # A first-ever result counts as coming from "not abnormal", so an
+        # analyte that is abnormal the first time it is recorded still fires.
+        prev_abnormal = prev_flag in _ABNORMAL_LAB_FLAGS
+        cur_abnormal = cur.flag in _ABNORMAL_LAB_FLAGS
+        if prev_abnormal != cur_abnormal:
+            changes.append(
+                Change(
+                    kind=ChangeKind.LAB_FLAG_CHANGE,
+                    summary=f"{analyte} flag {prev_flag or 'unset'} -> {cur.flag or 'unset'}",
+                    detail={
+                        "analyte": analyte,
+                        "from_flag": prev_flag,
+                        "to_flag": cur.flag,
+                        "value": cur.value,
+                    },
+                    triggering_event_id=cur.event_id,
+                )
+            )
+
+    # 4c. New comorbidities — identity is condition name.
+    prev_comorbidities = {c.condition for c in previous.comorbidities}
+    for comorbidity in current.comorbidities:
+        if comorbidity.condition not in prev_comorbidities:
+            changes.append(
+                Change(
+                    kind=ChangeKind.NEW_COMORBIDITY,
+                    summary=f"comorbidity recorded: {comorbidity.condition}",
+                    detail={
+                        "condition": comorbidity.condition,
+                        "status": comorbidity.status,
+                    },
+                    triggering_event_id=comorbidity.event_id,
+                )
+            )
+
+    # 5. Disease assessment changes — a new or different recorded status.
     # `CaseState.latest_assessment` (Subsystem C) is just the status string;
     # the full record (for its event_id and sites) is `assessments[-1]`.
     prev_status = previous.latest_assessment
@@ -141,7 +211,7 @@ def compute_diff(
             )
         )
 
-    # 5. Supersession — re-evaluate every active finding's assumptions.
+    # 6. Supersession — re-evaluate every active finding's assumptions.
     # Iterate `finding.assumptions` in the order they appear (already
     # deterministic from Subsystem C). Do not re-sort: that would hide an
     # upstream determinism bug. Break on the first failure: exactly one

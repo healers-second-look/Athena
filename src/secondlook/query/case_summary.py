@@ -7,7 +7,10 @@ from secondlook.query.contracts import (
     AssessmentView,
     BiomarkerView,
     CaseSummary,
+    ComorbidityView,
     CurrentStateView,
+    LabValueView,
+    PerformanceStatusView,
     QuestionView,
     TimelineEventView,
     TreatmentView,
@@ -53,6 +56,26 @@ def get_case_summary(store, case_id) -> QueryResult[CaseSummary]:
                 for t in state.treatments
             ],
             assessments=[AssessmentView(status=a.status) for a in state.assessments],
+            performance_status=(
+                PerformanceStatusView(
+                    scale=state.performance_status.scale,
+                    value=state.performance_status.value,
+                )
+                if state.performance_status
+                else None
+            ),
+            labs=[
+                LabValueView(
+                    analyte=lab.analyte,
+                    value=lab.value,
+                    unit=lab.unit,
+                    flag=lab.flag,
+                )
+                for lab in state.labs.values()
+            ],
+            comorbidities=[
+                ComorbidityView(condition=c.condition, status=c.status) for c in state.comorbidities
+            ],
         ),
         timeline=[
             TimelineEventView(

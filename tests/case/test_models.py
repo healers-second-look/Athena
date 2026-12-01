@@ -42,10 +42,19 @@ def test_no_phi_pattern_actually_catches_known_bad_names():
         assert not NO_PHI_COLUMN_PATTERN.search(ok_name), f"Pattern should NOT catch {ok_name!r}"
 
 
-def test_all_five_tables_are_registered():
-    """Five tables per IMPLEMENTATION_PLAN.md SS2.2 -- not four, not six."""
+def test_all_case_tables_are_registered():
+    """Core case store plus intake tables (patient-schema-mvp P1)."""
     table_names = {model.__tablename__ for model in ALL_MODELS}
-    assert table_names == {"cases", "case_events", "questions", "findings", "decisions"}
+    assert table_names == {
+        "cases",
+        "case_events",
+        "questions",
+        "findings",
+        "decisions",
+        "source_documents",
+        "proposed_events",
+        "proposal_edits",
+    }
 
 
 def test_case_events_has_no_update_marker_and_is_append_only_by_convention():

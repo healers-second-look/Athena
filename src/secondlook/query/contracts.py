@@ -33,6 +33,23 @@ class AssessmentView(BaseModel):
     status: str
 
 
+class PerformanceStatusView(BaseModel):
+    scale: str
+    value: int
+
+
+class LabValueView(BaseModel):
+    analyte: str
+    value: float | str
+    unit: str | None = None
+    flag: str | None = None
+
+
+class ComorbidityView(BaseModel):
+    condition: str
+    status: str | None = None
+
+
 class CurrentStateView(BaseModel):
     """Mirrors `case/state.py`'s `CaseState` shape for the frontend's
     `CurrentStatePanel` -- see issue #101. `alterations` is duplicated
@@ -45,6 +62,9 @@ class CurrentStateView(BaseModel):
     biomarkers: list[BiomarkerView] = Field(default_factory=list)
     treatments: list[TreatmentView] = Field(default_factory=list)
     assessments: list[AssessmentView] = Field(default_factory=list)
+    performance_status: PerformanceStatusView | None = None
+    labs: list[LabValueView] = Field(default_factory=list)
+    comorbidities: list[ComorbidityView] = Field(default_factory=list)
 
 
 class TimelineEventView(BaseModel):

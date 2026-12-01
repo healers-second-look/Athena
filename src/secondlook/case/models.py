@@ -20,8 +20,9 @@ from __future__ import annotations
 import re
 import uuid
 from datetime import datetime
+from typing import Any
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB, TIMESTAMP, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
@@ -40,9 +41,8 @@ NO_PHI_COLUMN_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
-# The five-type event taxonomy -- IMPLEMENTATION_PLAN.md SS2.3. Resist
-# adding a sixth: every additional type multiplies the diff engine's test
-# surface (see that module's own docstring once it exists).
+# Event taxonomy -- IMPLEMENTATION_PLAN.md SS2.3 plus P1 fields from
+# patient-schema-mvp.md (PERFORMANCE_STATUS, LAB_RESULT, COMORBIDITY).
 EVENT_TYPES: frozenset[str] = frozenset(
     {
         "ALTERATION_OBSERVED",
@@ -50,8 +50,23 @@ EVENT_TYPES: frozenset[str] = frozenset(
         "TREATMENT_LINE",
         "DISEASE_ASSESSMENT",
         "CLINICAL_QUESTION",
+        "PERFORMANCE_STATUS",
+        "LAB_RESULT",
+        "COMORBIDITY",
     }
 )
+
+SOURCE_DOCUMENT_KINDS: frozenset[str] = frozenset(
+    {"pdf", "image", "text", "vcf", "lab_table", "ngs_json", "fhir"}
+)
+SOURCE_DOCUMENT_STATUSES: frozenset[str] = frozenset({"received", "processed", "blocked", "failed"})
+PROPOSAL_STATUSES: frozenset[str] = frozenset(
+    {"pending", "accepted", "edited", "rejected", "duplicate"}
+)
+PROPOSAL_EXTRACTORS: frozenset[str] = frozenset(
+    {"structured", "llm_text", "vision", "merged", "doctor_entered"}
+)
+PROPOSAL_EDIT_MODES: frozenset[str] = frozenset({"direct", "typed", "voice"})
 
 QUESTION_STATUSES: frozenset[str] = frozenset({"open", "answered", "suppressed", "rejected"})
 EVIDENCE_CLASSES: frozenset[str] = frozenset({"documented", "computed", "regulatory", "contextual"})
@@ -194,4 +209,82 @@ class Decision(Base):
     finding: Mapped[Finding] = relationship(back_populates="decisions")
 
 
-ALL_MODELS: tuple[type[Base], ...] = (Case, CaseEvent, Question, Finding, Decision)
+class SourceDocument(Base):
+    """De-identified source text and provenance for intake (no PHI)."""
+
+    __tablename__ = "source_documents"
+    __table_args__ = (UniqueConstraint("case_id", "content_sha256", name="uq_source_doc_sha"),)
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    case_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("cases.id"), nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    document_type: Mapped[str | None] = mapped_column(Text, nullable=True)
+    content_sha256: Mapped[str] = mapped_column(Text, nullable=False)
+    deid_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    deid_version: Mapped[str] = mapped_column(Text, nullable=False)
+    redaction_counts: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    page_offsets: Mapped[list | None] = mapped_column(JSONB, nullable=True)
+    ocr_pages: Mapped[list | None] = mapped_column(JSONB, nullable=True)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    status_detail: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
+
+    proposals: Mapped[list[ProposedEvent]] = relationship(back_populates="document")
+
+
+class ProposedEvent(Base):
+    """Extracted clinical facts awaiting clinician review before append to the log."""
+
+    __tablename__ = "proposed_events"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    case_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("cases.id"), nullable=False)
+    document_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("source_documents.id"), nullable=False
+    )
+    event_type: Mapped[str] = mapped_column(Text, nullable=False)
+    payload: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    field_confidences: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    evidence_spans: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    extractor: Mapped[str] = mapped_column(Text, nullable=False)
+    generator_version: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False)
+    conflict: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    duplicate_of: Mapped[str | None] = mapped_column(Text, nullable=True)
+    reviewer_note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    committed_event_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("case_events.id"), nullable=True
+    )
+    created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
+    decided_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
+
+    document: Mapped[SourceDocument] = relationship(back_populates="proposals")
+    edits: Mapped[list[ProposalEdit]] = relationship(back_populates="proposal")
+
+
+class ProposalEdit(Base):
+    """Append-only edit history for a proposed event."""
+
+    __tablename__ = "proposal_edits"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    proposal_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("proposed_events.id"), nullable=False)
+    field: Mapped[str] = mapped_column(Text, nullable=False)
+    old_value: Mapped[Any] = mapped_column(JSONB, nullable=False)
+    new_value: Mapped[Any] = mapped_column(JSONB, nullable=False)
+    input_mode: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
+
+    proposal: Mapped[ProposedEvent] = relationship(back_populates="edits")
+
+
+ALL_MODELS: tuple[type[Base], ...] = (
+    Case,
+    CaseEvent,
+    Question,
+    Finding,
+    Decision,
+    SourceDocument,
+    ProposedEvent,
+    ProposalEdit,
+)
