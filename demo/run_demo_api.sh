@@ -15,7 +15,7 @@ export FALKORDB_HOST=localhost
 export FALKORDB_GRAPH_NAME=harness_check
 export ATHENA_PATIENT_PROJECTION=1
 export ATHENA_MODEL_PROFILES="config/models.local.example.yaml"
-export ATHENA_MODEL_ROUTES="config/routes.generated.yaml"
+export ATHENA_MODEL_ROUTES="config/routes.review-required.yaml"   # see config/routing.review-required.yaml
 export ATHENA_SESSION_IDLE_MINUTES="${ATHENA_SESSION_IDLE_MINUTES:-120}"   # long demo sessions
 if [ -d web/dist ]; then export ATHENA_SERVE_WEB_DIST="$PWD/web/dist"; fi
 
