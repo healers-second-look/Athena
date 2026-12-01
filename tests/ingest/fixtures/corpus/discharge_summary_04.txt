@@ -1,0 +1,7 @@
+ACTREC
+DISCHARGE SUMMARY
+Reg No: REG200313
+Patient Name: Vikram Singh
+Primary Diagnosis: Stage IIIA NSCLC, adenocarcinoma
+TNM staging: pT2aN2M0
+Date of discharge: 01/11/2024

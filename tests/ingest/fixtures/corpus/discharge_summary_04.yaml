@@ -1,0 +1,26 @@
+id: discharge_summary_04
+document_type: discharge_summary
+reference_date: '2024-06-15'
+planted_identifiers:
+- value: Vikram Singh
+  category: NAME
+- value: UHD452491
+  category: ID
+- value: MRN28284
+  category: ID
+- value: +91 6406765920
+  category: PHONE
+- value: 03/09/1976
+  category: DOB
+- value: A. Kumar
+  category: CLINICIAN
+- value: 56 MG Road, Bengaluru, Karnataka 359239
+  category: ADDRESS
+gold_events:
+- event_type: DISEASE_ASSESSMENT
+  fields:
+    status:
+      acceptable:
+      - stable
+      - Stable
+      - unknown

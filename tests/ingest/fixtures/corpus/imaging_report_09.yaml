@@ -1,0 +1,28 @@
+id: imaging_report_09
+document_type: imaging_report
+reference_date: '2024-06-15'
+planted_identifiers:
+- value: Lakshmi Krishnan
+  category: NAME
+- value: UHD358122
+  category: ID
+- value: MRN62518
+  category: ID
+- value: +91 8267931807
+  category: PHONE
+- value: 19/12/1994
+  category: DOB
+- value: A. Kumar
+  category: CLINICIAN
+gold_events:
+- event_type: DISEASE_ASSESSMENT
+  fields:
+    status:
+      acceptable:
+      - stable
+      - Stable
+    modality:
+      acceptable:
+      - CT
+      - CECT
+      - CECT Chest

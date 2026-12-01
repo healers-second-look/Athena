@@ -359,7 +359,8 @@ def main(argv: list[str] | None = None) -> int:
         default=None,
         help=(
             "comma-separated subsystems for --profiles sweep "
-            "(synthesis,citation_acceptance,intake,chat_citation,agent)"
+            "(synthesis,citation_acceptance,intake,ingest_text,ingest_vision,"
+            "chat_citation,agent)"
         ),
     )
     parser.add_argument(

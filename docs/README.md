@@ -18,6 +18,8 @@ India-localized extension of RareCure (open-source, MIT-licensed, peer-reviewed 
 | `tech-stack-setup.md` | Stack choices, install/setup steps, environment variables |
 | `local-setup.md` | macOS/Apple Silicon install hurdles: psycopg2, Playwright, the patched vina source build |
 | `models.md` | Model profiles, harness sweeps, safety gates, and committed task routes |
+| `ingestion.md` | Patient document ingest pipeline, privacy, configuration, and eval |
+| `adr/0002-deterministic-deidentification.md` | ADR: local rule-based de-identification vs NER |
 | `secondlook_tier_2_audit.md` | External scientific/engineering audit of Tier 2 — see its status banner for what's since landed |
 | `rarecure-build-reference.md` | Patterns taken from, and failure modes avoided from, the RareCure prototype |
 | `research/` | Source material behind the design decisions above, including the founder-mode use case `../ARCHITECTURE.md` is built from |

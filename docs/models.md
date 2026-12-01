@@ -153,8 +153,9 @@ requires on-prem.
 
 Tasks: `chat`, `agent`, `synthesis`, `intake_extraction`, `intake_vision`, `stt`,
 `review_edit`. `criteria_extraction` has no automatic route until sweep coverage
-exists. Vision chat messages use `Message.user_with_images`; STT uses
-`get_speech_model` or `get_speech_model_for_task("stt")`.
+exists. **Patient data ingestion** sweeps use subsystems `ingest_text` and
+`ingest_vision` (see `docs/ingestion.md`). Vision chat messages use
+`Message.user_with_images`; STT uses `get_speech_model` or `get_speech_model_for_task("stt")`.
 
 ## Using routes in code
 

@@ -1,0 +1,28 @@
+id: imaging_report_03
+document_type: imaging_report
+reference_date: '2024-06-15'
+planted_identifiers:
+- value: Kavita Desai
+  category: NAME
+- value: UHD564818
+  category: ID
+- value: MRN42070
+  category: ID
+- value: +91 7856702797
+  category: PHONE
+- value: 23/08/1960
+  category: DOB
+- value: A. Kumar
+  category: CLINICIAN
+gold_events:
+- event_type: DISEASE_ASSESSMENT
+  fields:
+    status:
+      acceptable:
+      - stable
+      - Stable
+    modality:
+      acceptable:
+      - CT
+      - CECT
+      - CECT Chest

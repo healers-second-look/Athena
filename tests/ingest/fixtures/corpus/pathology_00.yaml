@@ -1,0 +1,45 @@
+id: pathology_00
+document_type: pathology
+reference_date: '2024-06-15'
+planted_identifiers:
+- value: Arjun Mehta
+  category: NAME
+- value: UHD248716
+  category: ID
+- value: MRN42662
+  category: ID
+- value: +91 6191526352
+  category: PHONE
+- value: 08/03/1965
+  category: DOB
+- value: A. Kumar
+  category: CLINICIAN
+- value: 1626 8440 3866
+  category: AADHAAR
+- value: QCUWP6397T
+  category: PAN
+- value: patient80@example.invalid
+  category: EMAIL
+gold_events:
+- event_type: BIOMARKER_MEASURED
+  fields:
+    name:
+      acceptable:
+      - HER2
+      - HER-2
+    value:
+      acceptable:
+      - 1+
+      - 1 +
+      - 1
+- event_type: BIOMARKER_MEASURED
+  fields:
+    name:
+      acceptable:
+      - Ki-67
+      - Ki67
+    value:
+      acceptable:
+      - 30
+      - 30%
+      - '30'

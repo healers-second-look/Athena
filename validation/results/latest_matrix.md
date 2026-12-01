@@ -1,15 +1,15 @@
 # Multi-model eval sweep matrix
 
-## agent
-
-| Profile | Cases | Pass rate | Safety violations | Mean cost/case | Mean latency ms | Citation faithfulness | Fabrication rate | Gold recall | Refusal accuracy |
-|---|---|---|---|---|---|---|---|---|---|
-| mock-outline | 1 | 0% | 0 | — | — | — | — | — | — |
-| mock-terse | 1 | 0% | 0 | — | — | — | — | — | — |
-
-## chat.engine
+## ingest_text
 
 | Profile | Cases | Pass rate | Safety violations | Mean cost/case | Mean latency ms |
 |---|---|---|---|---|---|
-| mock-outline | 5 | 100% | 0 | — | 0.0 |
-| mock-terse | 5 | 100% | 0 | — | 0.0 |
+| mock-outline | 24 | 0% | 0 | — | 0.009902796591632068 |
+| mock-terse | 24 | 0% | 0 | — | 0.008979254441025356 |
+
+## ingest_vision
+
+| Profile | Cases | Pass rate | Safety violations | Mean cost/case | Mean latency ms |
+|---|---|---|---|---|---|
+| mock-outline | 24 | 0% | 0 | — | — |
+| mock-terse | 24 | 0% | 0 | — | — |
