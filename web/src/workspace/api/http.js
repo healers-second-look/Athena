@@ -12,6 +12,7 @@ const API_BASE = (import.meta.env.VITE_API_BASE || '').replace(/\/$/, '')
 
 let csrfToken = null
 let onUnauthorized = null
+let sessionGeneration = 0
 
 export const connectionStore = {
   online: typeof navigator !== 'undefined' ? navigator.onLine : true,
@@ -48,6 +49,15 @@ export function getCsrfToken() {
 
 export function setUnauthorizedHandler(fn) {
   onUnauthorized = fn
+}
+
+export function bumpSessionGeneration() {
+  sessionGeneration += 1
+  return sessionGeneration
+}
+
+export function getSessionGeneration() {
+  return sessionGeneration
 }
 
 function buildUrl(path) {
@@ -106,6 +116,7 @@ export async function request(method, path, { json, form, signal, silent401 = fa
     headers['X-CSRF-Token'] = csrfToken
   }
 
+  const startGen = sessionGeneration
   const init = {
     method,
     credentials: 'include',
@@ -132,7 +143,14 @@ export async function request(method, path, { json, form, signal, silent401 = fa
 
       if (!res.ok) {
         const err = mapError(res.status, data, res.headers)
-        if (err instanceof AuthError && onUnauthorized && !silent401) onUnauthorized()
+        if (
+          err instanceof AuthError &&
+          onUnauthorized &&
+          !silent401 &&
+          startGen === sessionGeneration
+        ) {
+          onUnauthorized()
+        }
         throw err
       }
       return data

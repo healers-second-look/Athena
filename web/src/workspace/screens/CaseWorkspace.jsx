@@ -11,6 +11,8 @@ import { CaseStrip } from './case/CaseStrip.jsx'
 import { OverviewTab } from './case/OverviewTab.jsx'
 import { TimelineTab } from './case/TimelineTab.jsx'
 import { PlaceholderTab } from './case/PlaceholderTab.jsx'
+import { ReviewTab } from './case/review/ReviewTab.jsx'
+import { CaseUploadProvider } from './case/CaseUploadContext.jsx'
 
 const TABS = [
   { id: 'overview', labelKey: 'case.tabs.overview' },
@@ -103,7 +105,7 @@ export function CaseWorkspace() {
             )
           }
         />
-        <Route path="review" element={<PlaceholderTab />} />
+        <Route path="review" element={<ReviewTab caseId={caseId} />} />
         <Route path="timeline" element={<TimelineTab bundle={timelineBundle} loading={timelineLoading} />} />
         <Route path="trials" element={<PlaceholderTab />} />
         <Route path="ask" element={<PlaceholderTab />} />
@@ -111,13 +113,24 @@ export function CaseWorkspace() {
     )
   }
 
+  const refreshIntake = () => {
+    revalidate({ force: true })
+    window.dispatchEvent(new CustomEvent('ws-case-intake-refresh', { detail: { caseId } }))
+  }
+
+  const wrapped = (
+    <CaseUploadProvider caseId={caseId} onRefresh={refreshIntake}>
+      {frame}
+    </CaseUploadProvider>
+  )
+
   if (compact) {
-    return <div className="ws-case-workspace ws-case-workspace--phone">{frame}</div>
+    return <div className="ws-case-workspace ws-case-workspace--phone">{wrapped}</div>
   }
 
   return (
     <div className="ws-case-workspace">
-      <AskRail>{frame}</AskRail>
+      <AskRail>{wrapped}</AskRail>
     </div>
   )
 }

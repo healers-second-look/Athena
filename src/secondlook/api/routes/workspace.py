@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import uuid
+from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Response
 from fastapi.responses import Response as PlainResponse
@@ -36,6 +37,7 @@ from secondlook.api.schemas_workspace import (
     TrialListResponse,
 )
 from secondlook.case.intake_store import IntakeStore
+from secondlook.case.payloads import event_type_schema_for_api
 from secondlook.case.store import CaseStore
 from secondlook.ingest.free_text import clean_free_text
 from secondlook.query.trial_access import match_trials_for_case
@@ -95,6 +97,13 @@ def get_existing_thread(
     if principal.kind == "staff" and principal.staff_id is not None:
         staff_store.maybe_audit_case_read(principal.staff_id, row.case_id)
     return row
+
+
+@access_router.get("/schema/event-types")
+def read_event_type_schema(
+    _: Principal = Depends(get_principal),
+) -> list[dict[str, Any]]:
+    return event_type_schema_for_api()
 
 
 @cases_router.get("", response_model=CaseListResponse)
