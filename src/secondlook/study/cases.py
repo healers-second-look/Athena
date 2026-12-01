@@ -143,6 +143,25 @@ class ReferenceDecision:
 
 
 @dataclass(frozen=True)
+class EvidenceLookupTask:
+    question: str
+    gold_answer: str
+    gold_sources: tuple[Citation, ...]
+    acceptable_answers: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class DecisionRationaleTask:
+    prompt: str
+
+
+@dataclass(frozen=True)
+class CaseTasks:
+    evidence_lookup: EvidenceLookupTask
+    decision_rationale: DecisionRationaleTask | None = None
+
+
+@dataclass(frozen=True)
 class StudyCase:
     case_id: str
     label: str
@@ -161,6 +180,7 @@ class StudyCase:
     # (protocol section 6, memory burden). Authored per case, like everything
     # else a reviewer sees.
     recall_distractors: tuple[str, ...] = ()
+    tasks: CaseTasks | None = None
 
 
 @dataclass(frozen=True)
@@ -222,8 +242,7 @@ def _parse_finding(raw: Any, where: str) -> StudyFinding:
     )
     citation = None
     if d.get("citation") is not None:
-        c = _take(d["citation"], f"{where}.citation", ("id", "url", "name"))
-        citation = Citation(id=str(c["id"]), url=str(c["url"]), name=str(c["name"]))
+        citation = _parse_citation(d["citation"], f"{where}.citation")
     if not isinstance(d["valid"], bool):
         raise CaseSetError(f"{where}.valid: must be a boolean")
     return StudyFinding(
@@ -236,6 +255,49 @@ def _parse_finding(raw: Any, where: str) -> StudyFinding:
         method=d.get("method"),
         invalidated_by=d.get("invalidated_by"),
         flaw=d.get("flaw"),
+    )
+
+
+def _parse_citation(raw: Any, where: str) -> Citation:
+    c = _take(raw, where, ("id", "url", "name"))
+    return Citation(id=str(c["id"]), url=str(c["url"]), name=str(c["name"]))
+
+
+def _parse_evidence_lookup(raw: Any, where: str) -> EvidenceLookupTask:
+    d = _take(
+        raw,
+        where,
+        ("question", "gold_answer", "gold_sources"),
+        ("acceptable_answers",),
+    )
+    sources = tuple(
+        _parse_citation(s, f"{where}.gold_sources[{i}]")
+        for i, s in enumerate(_seq(d["gold_sources"], f"{where}.gold_sources"))
+    )
+    return EvidenceLookupTask(
+        question=str(d["question"]),
+        gold_answer=str(d["gold_answer"]),
+        gold_sources=sources,
+        acceptable_answers=tuple(
+            str(x) for x in _seq(d.get("acceptable_answers"), f"{where}.acceptable_answers")
+        ),
+    )
+
+
+def _parse_case_tasks(raw: Any, where: str) -> CaseTasks:
+    d = _take(
+        raw,
+        where,
+        ("evidence_lookup",),
+        ("decision_rationale",),
+    )
+    decision = None
+    if d.get("decision_rationale") is not None:
+        rd = _take(d["decision_rationale"], f"{where}.decision_rationale", ("prompt",))
+        decision = DecisionRationaleTask(prompt=str(rd["prompt"]))
+    return CaseTasks(
+        evidence_lookup=_parse_evidence_lookup(d["evidence_lookup"], f"{where}.evidence_lookup"),
+        decision_rationale=decision,
     )
 
 
@@ -291,7 +353,7 @@ def _parse_case(raw: Any, where: str) -> StudyCase:
             "seeded_issues",
             "reference_decision",
         ),
-        ("age_years", "stage", "recall_distractors"),
+        ("age_years", "stage", "recall_distractors", "tasks"),
     )
     for flag in ("synthetic", "citations_verified"):
         if not isinstance(d[flag], bool):
@@ -340,6 +402,9 @@ def _parse_case(raw: Any, where: str) -> StudyCase:
         stage=d.get("stage"),
         recall_distractors=tuple(
             str(x) for x in _seq(d.get("recall_distractors"), f"{where}.recall_distractors")
+        ),
+        tasks=(
+            _parse_case_tasks(d["tasks"], f"{where}.tasks") if d.get("tasks") is not None else None
         ),
     )
 
@@ -520,6 +585,18 @@ def validate_case(case: StudyCase) -> list[str]:
             errs.append(f"{p}: reference decision names unknown option {oid!r}")
     if set(rd.concordant) & set(rd.acceptable):
         errs.append(f"{p}: an option cannot be both concordant and acceptable")
+
+    if case.tasks is not None:
+        tp = f"{p} tasks"
+        tasks = case.tasks
+        if not tasks.evidence_lookup.question.strip():
+            errs.append(f"{tp}.evidence_lookup: question must be non-empty")
+        if not tasks.evidence_lookup.gold_answer.strip():
+            errs.append(f"{tp}.evidence_lookup: gold_answer must be non-empty")
+        if not tasks.evidence_lookup.gold_sources:
+            errs.append(f"{tp}.evidence_lookup: gold_sources must be non-empty")
+        if tasks.decision_rationale is not None and not tasks.decision_rationale.prompt.strip():
+            errs.append(f"{tp}.decision_rationale: prompt must be non-empty")
     return errs
 
 
