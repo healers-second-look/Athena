@@ -18,6 +18,12 @@ _DUMMY_SALT = b"\x00" * 16
 _dummy_cached: str | None = None
 
 
+def _maxmem(n: int, r: int, p: int) -> int:
+    """Memory scrypt needs (128·r·(n + p + 2) bytes) plus headroom. OpenSSL's
+    default cap is 32 MiB, which the production cost (n=2**15, r=8) exceeds."""
+    return 128 * r * (n + p + 2) + (8 << 20)
+
+
 def dummy_password_hash() -> str:
     """Lazily built scrypt hash used when the account is unknown (timing-safe path)."""
     global _dummy_cached
@@ -29,6 +35,7 @@ def dummy_password_hash() -> str:
             r=SCRYPT_R,
             p=SCRYPT_P,
             dklen=DERIVED_KEY_LEN,
+            maxmem=_maxmem(SCRYPT_N, SCRYPT_R, SCRYPT_P),
         )
         salt_b64 = base64.urlsafe_b64encode(_DUMMY_SALT).decode("ascii")
         hash_b64 = base64.urlsafe_b64encode(derived).decode("ascii")
@@ -69,6 +76,7 @@ def hash_password(password: str) -> str:
         r=SCRYPT_R,
         p=SCRYPT_P,
         dklen=DERIVED_KEY_LEN,
+        maxmem=_maxmem(SCRYPT_N, SCRYPT_R, SCRYPT_P),
     )
     salt_b64 = base64.urlsafe_b64encode(salt).decode("ascii")
     hash_b64 = base64.urlsafe_b64encode(derived).decode("ascii")
@@ -92,6 +100,7 @@ def _scrypt_verify(password: str, encoded: str) -> bool:
         r=r,
         p=p,
         dklen=len(expected),
+        maxmem=_maxmem(n, r, p),
     )
     return hmac.compare_digest(derived, expected)
 

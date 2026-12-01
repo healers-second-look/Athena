@@ -42,3 +42,21 @@ def test_policy_rejects_short_and_single_class():
 
 def test_dummy_hash_is_well_formed():
     assert verify_password("anything", dummy_password_hash()) is False
+
+
+def test_production_cost_hashes_and_verifies(monkeypatch):
+    """The test suite lowers scrypt's cost for speed; this checks the real
+    production setting works too (it needs more than OpenSSL's 32 MiB default)."""
+    import importlib
+
+    import secondlook.staff.passwords as pw
+
+    monkeypatch.setenv("ATHENA_PASSWORD_SCRYPT_N", str(2**15))
+    pw = importlib.reload(pw)
+    try:
+        hashed = pw.hash_password("Correct-Horse-Battery-9")
+        assert pw.verify_password("Correct-Horse-Battery-9", hashed)
+        assert not pw.verify_password("wrong-password-123", hashed)
+    finally:
+        monkeypatch.undo()
+        importlib.reload(pw)
