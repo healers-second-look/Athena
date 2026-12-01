@@ -57,6 +57,27 @@ def test_all_case_tables_are_registered():
     }
 
 
+def test_staff_tables_are_not_in_all_models():
+    from secondlook.staff.models import STAFF_MODELS
+
+    case_names = {model.__tablename__ for model in ALL_MODELS}
+    staff_names = {model.__tablename__ for model in STAFF_MODELS}
+    assert not case_names & staff_names
+
+
+def test_patient_models_do_not_duplicate_staff_identity_columns():
+    """Patient schema may reference staff by id only — no login emails on case tables."""
+    from secondlook.case.models import Base as CaseBase
+
+    for table in CaseBase.metadata.tables.values():
+        for column in table.columns:
+            assert column.name not in {
+                "login_email",
+                "display_name",
+                "password_hash",
+            }, f"{table.name}.{column.name} must not store staff identity"
+
+
 def test_case_events_has_no_update_marker_and_is_append_only_by_convention():
     """The DB-level CHECK is a documented placeholder (see models.py's
     CaseEvent docstring) -- this test just confirms it's present as intended

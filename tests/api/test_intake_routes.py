@@ -10,7 +10,9 @@ from fastapi.testclient import TestClient
 from pypdf import PdfWriter
 
 from secondlook.api.app import create_app
-from secondlook.api.deps import get_graph, get_review_edit_model, get_session, get_store
+from secondlook.api.db import get_session
+from secondlook.api.deps import get_graph, get_review_edit_model, get_store
+from secondlook.api.principal import get_staff_store
 from secondlook.api.routes import intake as intake_routes
 from secondlook.case.intake_store import IntakeStore
 from secondlook.case.models import Base
@@ -103,9 +105,12 @@ def intake_client(pg_session, monkeypatch):
         yield pg_session
         pg_session.commit()
 
+    from .fakes_staff import FakeStaffStore
+
     app.dependency_overrides[get_session] = session_dep
     app.dependency_overrides[get_store] = lambda: store
     app.dependency_overrides[get_graph] = lambda: None
+    app.dependency_overrides[get_staff_store] = lambda: FakeStaffStore()
     return TestClient(app), store, pg_session
 
 

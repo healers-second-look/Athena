@@ -12,7 +12,9 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from secondlook.api.app import create_app
-from secondlook.api.deps import get_session, get_speech_model_for_task, get_store
+from secondlook.api.db import get_session
+from secondlook.api.deps import get_speech_model_for_task, get_store
+from secondlook.api.principal import get_staff_store
 from secondlook.case.intake_store import IntakeStore
 from secondlook.case.models import Base
 from secondlook.case.store import CaseStore
@@ -53,8 +55,11 @@ def transcribe_client(pg_session, monkeypatch):
         yield pg_session
         pg_session.commit()
 
+    from .fakes_staff import FakeStaffStore
+
     app.dependency_overrides[get_session] = session_dep
     app.dependency_overrides[get_store] = lambda: store
+    app.dependency_overrides[get_staff_store] = lambda: FakeStaffStore()
     case = store.create_case(label="Audio", cancer_type="NSCLC")
     return TestClient(app), store, pg_session, case
 

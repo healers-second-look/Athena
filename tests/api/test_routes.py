@@ -7,9 +7,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from secondlook.api.app import create_app
+from secondlook.api.db import get_session
 from secondlook.api.deps import get_dispatch, get_graph, get_llm_client, get_store
+from secondlook.api.principal import get_staff_store
 
 from .fakes import InMemoryStore
+from .fakes_staff import FakeStaffStore
 
 
 @pytest.fixture
@@ -26,6 +29,18 @@ def client(store, monkeypatch):
     app.dependency_overrides[get_graph] = lambda: None
     app.dependency_overrides[get_llm_client] = lambda: None
     app.dependency_overrides[get_dispatch] = lambda: (lambda *a, **k: [])
+    app.dependency_overrides[get_staff_store] = lambda: FakeStaffStore()
+
+    def _fake_session():
+        from unittest.mock import MagicMock
+
+        session = MagicMock()
+        try:
+            yield session
+        finally:
+            pass
+
+    app.dependency_overrides[get_session] = _fake_session
     return TestClient(app)
 
 

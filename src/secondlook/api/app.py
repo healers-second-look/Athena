@@ -9,11 +9,13 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from secondlook.api.auth import configure_auth
+from secondlook.api.routes import auth as auth_routes
 from secondlook.api.routes import cases, findings
 from secondlook.api.routes import chat as chat_routes
 from secondlook.api.routes import intake as intake_routes
 from secondlook.api.routes import study as study_routes
 from secondlook.api.routes import timeline as timeline_routes
+from secondlook.staff.sessions import CSRF_HEADER
 
 DEFAULT_BIND_HOST = "127.0.0.1"
 
@@ -37,7 +39,13 @@ DEFAULT_CORS_ORIGINS = (
 
 def _cors_origins() -> list[str]:
     raw = os.environ.get("ATHENA_CORS_ORIGINS", DEFAULT_CORS_ORIGINS)
-    return [origin.strip() for origin in raw.split(",") if origin.strip()]
+    origins = [origin.strip() for origin in raw.split(",") if origin.strip()]
+    if "*" in origins:
+        raise RuntimeError(
+            "ATHENA_CORS_ORIGINS must list explicit origins when cookie sessions are "
+            "enabled; '*' is not allowed with credentials."
+        )
+    return origins
 
 
 def create_app() -> FastAPI:
@@ -46,8 +54,9 @@ def create_app() -> FastAPI:
         title="Athena REST API",
         version="1.0.0",
         description=(
-            "System of record for case writes. Auth is an API key on POST routes; "
-            "MCP remote bind uses a separate ATHENA_MCP_API_KEY bearer token."
+            "System of record for case writes. Browser staff sessions use HttpOnly cookies; "
+            "service integrations use the X-Athena-Api-Key header. MCP remote bind uses a "
+            "separate ATHENA_MCP_API_KEY bearer token."
         ),
     )
     # allow_methods includes PATCH/DELETE for the chat session endpoints
@@ -61,8 +70,10 @@ def create_app() -> FastAPI:
         allow_origins=_cors_origins(),
         allow_credentials=True,
         allow_methods=["GET", "POST", "PATCH", "DELETE"],
-        allow_headers=["Content-Type", "X-Athena-Api-Key"],
+        allow_headers=["Content-Type", "X-Athena-Api-Key", CSRF_HEADER],
+        expose_headers=[CSRF_HEADER],
     )
+    app.include_router(auth_routes.router)
     app.include_router(cases.router)
     app.include_router(findings.router)
     app.include_router(chat_routes.router)

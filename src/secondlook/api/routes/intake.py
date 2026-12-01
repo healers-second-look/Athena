@@ -11,9 +11,10 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
 from secondlook.api.audio_prep import AudioPrepError, prepare_review_audio
-from secondlook.api.auth import require_api_key
 from secondlook.api.deps import (
     get_existing_case,
+    get_existing_document,
+    get_existing_proposal,
     get_graph,
     get_review_edit_model,
     get_session,
@@ -28,6 +29,7 @@ from secondlook.api.intake_helpers import (
     merged_payload_validated,
     proposal_view,
 )
+from secondlook.api.principal import Principal, get_principal, get_staff_store, recorded_by
 from secondlook.api.schemas import (
     AcceptProposalRequest,
     AcceptProposalResponse,
@@ -46,7 +48,7 @@ from secondlook.api.schemas import (
     TranscribeResponse,
 )
 from secondlook.case.intake_store import IntakeStore
-from secondlook.case.models import EVENT_TYPES, ProposedEvent
+from secondlook.case.models import EVENT_TYPES, ProposedEvent, SourceDocument
 from secondlook.case.store import CaseStore
 from secondlook.ingest import pipeline as ingest_pipeline
 from secondlook.ingest.convert import ConvertError, convert
@@ -59,6 +61,7 @@ from secondlook.ingest.review_edit import (
     plan_stale,
     validate_interpretation,
 )
+from secondlook.staff.store import StaffStore
 from secondlook.synthesis.llm_client import LLMClientError
 
 cases_router = APIRouter(prefix="/api/cases", tags=["intake"])
@@ -140,6 +143,38 @@ def _ingest_models() -> IngestModels:
     return IngestModels()
 
 
+def _audit(
+    staff_store: StaffStore,
+    principal: Principal,
+    *,
+    action: str,
+    case_id: uuid.UUID,
+    target_kind: str,
+    target_id: str,
+    detail: dict | None = None,
+) -> None:
+    if principal.kind == "staff" and principal.staff_id is not None:
+        staff_store.append_audit(
+            actor_kind="staff",
+            actor_id=str(principal.staff_id),
+            action=action,
+            case_id=case_id,
+            target_kind=target_kind,
+            target_id=target_id,
+            detail=detail,
+        )
+    else:
+        staff_store.append_audit(
+            actor_kind="service",
+            actor_id="api_key",
+            action=action,
+            case_id=case_id,
+            target_kind=target_kind,
+            target_id=target_id,
+            detail=detail,
+        )
+
+
 @cases_router.post("/{case_id}/documents", response_model=DocumentView)
 async def upload_document(
     case=Depends(get_existing_case),
@@ -150,7 +185,8 @@ async def upload_document(
     session: Session = Depends(get_session),
     store: CaseStore = Depends(get_store),
     models: IngestModels = Depends(_ingest_models),
-    _: None = Depends(require_api_key),
+    principal: Principal = Depends(get_principal),
+    staff_store: StaffStore = Depends(get_staff_store),
 ) -> DocumentView:
     idents = _parse_known_identifiers(known_identifiers)
     if vision not in {"auto", "always", "never"}:
@@ -175,6 +211,15 @@ async def upload_document(
     if doc is None:
         raise HTTPException(status_code=500, detail="document missing after ingest")
     proposals = [p for p in intake.list_proposals(case.id) if p.document_id == doc.id]
+    _audit(
+        staff_store,
+        principal,
+        action="document.upload",
+        case_id=case.id,
+        target_kind="document",
+        target_id=str(doc.id),
+        detail={"proposal_count": len(proposals)},
+    )
     return document_view(doc, proposals=proposals)
 
 
@@ -182,6 +227,7 @@ async def upload_document(
 def list_documents(
     case=Depends(get_existing_case),
     intake: IntakeStore = Depends(_intake_store),
+    _: Principal = Depends(get_principal),
 ) -> list[DocumentView]:
     docs = intake.list_documents(case.id)
     proposals = intake.list_proposals(case.id)
@@ -193,14 +239,12 @@ def list_documents(
 
 @documents_router.get("/{document_id}", response_model=DocumentDetailView)
 def get_document(
-    document_id: uuid.UUID,
+    doc: SourceDocument = Depends(get_existing_document),
     session: Session = Depends(get_session),
     store: CaseStore = Depends(get_store),
+    _: Principal = Depends(get_principal),
 ) -> DocumentDetailView:
     intake = IntakeStore(session, store)
-    doc = intake.get_document(document_id)
-    if doc is None:
-        raise HTTPException(status_code=404, detail=f"no document with id {document_id}")
     proposals = [p for p in intake.list_proposals(doc.case_id) if p.document_id == doc.id]
     base = document_view(doc, proposals=proposals)
     page_offsets = None
@@ -218,6 +262,7 @@ def list_proposals(
     case=Depends(get_existing_case),
     status: str | None = Query(default=None),
     session: Session = Depends(get_session),
+    _: Principal = Depends(get_principal),
 ) -> list[ProposalView]:
     rows = _load_proposals(session, case.id, status=status)
     return [proposal_view(p) for p in rows]
@@ -225,17 +270,17 @@ def list_proposals(
 
 @proposals_router.post("/{proposal_id}/accept", response_model=AcceptProposalResponse)
 def accept_proposal(
-    proposal_id: uuid.UUID,
     body: AcceptProposalRequest,
+    proposal: ProposedEvent = Depends(get_existing_proposal),
     session: Session = Depends(get_session),
     store: CaseStore = Depends(get_store),
     graph: Any = Depends(get_graph),
-    _: None = Depends(require_api_key),
+    principal: Principal = Depends(get_principal),
+    staff_store: StaffStore = Depends(get_staff_store),
 ) -> AcceptProposalResponse:
     intake = IntakeStore(session, store)
-    proposal = intake.get_proposal(proposal_id)
-    if proposal is None:
-        raise HTTPException(status_code=404, detail=f"no proposal with id {proposal_id}")
+    proposal_id = proposal.id
+    rb = recorded_by(principal)
     try:
         view, changes = accept_proposal_with_changes(
             intake,
@@ -244,6 +289,7 @@ def accept_proposal(
             proposal_id,
             occurred_at=body.occurred_at,
             graph=graph,
+            recorded_by=rb,
         )
     except ValueError as exc:
         message = str(exc)
@@ -252,21 +298,31 @@ def accept_proposal(
         if "no clinical date" in message:
             raise HTTPException(status_code=422, detail=message) from exc
         raise HTTPException(status_code=422, detail=message) from exc
+    _audit(
+        staff_store,
+        principal,
+        action="proposal.accept",
+        case_id=proposal.case_id,
+        target_kind="proposal",
+        target_id=str(proposal_id),
+        detail=None,
+    )
     return AcceptProposalResponse(proposal=view, changes=changes)
 
 
 @proposals_router.post("/{proposal_id}/edit", response_model=ProposalView)
 def edit_proposal(
-    proposal_id: uuid.UUID,
     body: EditProposalRequest,
+    proposal: ProposedEvent = Depends(get_existing_proposal),
     session: Session = Depends(get_session),
     store: CaseStore = Depends(get_store),
-    _: None = Depends(require_api_key),
+    principal: Principal = Depends(get_principal),
+    staff_store: StaffStore = Depends(get_staff_store),
 ) -> ProposalView:
     intake = IntakeStore(session, store)
+    proposal_id = proposal.id
     proposal = session.get(ProposedEvent, proposal_id, options=(joinedload(ProposedEvent.edits),))
-    if proposal is None:
-        raise HTTPException(status_code=404, detail=f"no proposal with id {proposal_id}")
+    assert proposal is not None
     from secondlook.ingest.review_edit import allowed_fields as fields_for
 
     allowed = fields_for(proposal.event_type)
@@ -295,25 +351,44 @@ def edit_proposal(
         except ValueError as exc:
             raise HTTPException(status_code=409, detail=str(exc)) from exc
     session.refresh(proposal)
+    _audit(
+        staff_store,
+        principal,
+        action="proposal.edit",
+        case_id=proposal.case_id,
+        target_kind="proposal",
+        target_id=str(proposal_id),
+        detail={"field_count": len(body.fields)},
+    )
     return proposal_view(proposal)
 
 
 @proposals_router.post("/{proposal_id}/reject", response_model=ProposalView)
 def reject_proposal(
-    proposal_id: uuid.UUID,
     body: RejectProposalRequest,
+    proposal: ProposedEvent = Depends(get_existing_proposal),
     intake: IntakeStore = Depends(_intake_store),
     session: Session = Depends(get_session),
-    _: None = Depends(require_api_key),
+    principal: Principal = Depends(get_principal),
+    staff_store: StaffStore = Depends(get_staff_store),
 ) -> ProposalView:
+    proposal_id = proposal.id
     proposal = session.get(ProposedEvent, proposal_id, options=(joinedload(ProposedEvent.edits),))
-    if proposal is None:
-        raise HTTPException(status_code=404, detail=f"no proposal with id {proposal_id}")
+    assert proposal is not None
     try:
         intake.reject(proposal_id, reviewer_note=body.note)
     except ValueError as exc:
         raise HTTPException(status_code=409, detail=str(exc)) from exc
     session.refresh(proposal)
+    _audit(
+        staff_store,
+        principal,
+        action="proposal.reject",
+        case_id=proposal.case_id,
+        target_kind="proposal",
+        target_id=str(proposal_id),
+        detail=None,
+    )
     return proposal_view(proposal)
 
 
@@ -324,7 +399,8 @@ def accept_bulk(
     session: Session = Depends(get_session),
     store: CaseStore = Depends(get_store),
     graph: Any = Depends(get_graph),
-    _: None = Depends(require_api_key),
+    principal: Principal = Depends(get_principal),
+    staff_store: StaffStore = Depends(get_staff_store),
 ) -> BulkAcceptResponse:
     intake = IntakeStore(session, store)
     accepted: list[str] = []
@@ -351,6 +427,16 @@ def accept_bulk(
                 pid,
                 occurred_at=None,
                 graph=graph,
+                recorded_by=recorded_by(principal),
+            )
+            _audit(
+                staff_store,
+                principal,
+                action="proposal.accept",
+                case_id=case.id,
+                target_kind="proposal",
+                target_id=raw_id,
+                detail=None,
             )
             accepted.append(raw_id)
         except ValueError as exc:
@@ -363,7 +449,7 @@ async def transcribe_review(
     case=Depends(get_existing_case),
     file: UploadFile = File(...),
     speech_model=Depends(get_speech_model_for_task),
-    _: None = Depends(require_api_key),
+    _: Principal = Depends(get_principal),
 ) -> TranscribeResponse:
     del case
     data = await _read_upload(file, limit=10 * 1024 * 1024)
@@ -394,7 +480,7 @@ def interpret_review(
     case=Depends(get_existing_case),
     session: Session = Depends(get_session),
     review_model=Depends(get_review_edit_model),
-    _: None = Depends(require_api_key),
+    _: Principal = Depends(get_principal),
 ) -> ReviewInterpretResponse:
     if not body.proposal_ids:
         raise HTTPException(status_code=422, detail="proposal_ids required")
@@ -426,7 +512,8 @@ def apply_review(
     session: Session = Depends(get_session),
     store: CaseStore = Depends(get_store),
     graph: Any = Depends(get_graph),
-    _: None = Depends(require_api_key),
+    principal: Principal = Depends(get_principal),
+    staff_store: StaffStore = Depends(get_staff_store),
 ) -> ReviewApplyResponse:
     intake = IntakeStore(session, store)
     view_ids = body.plan.proposal_ids or sorted(
@@ -508,6 +595,7 @@ def apply_review(
                 pid,
                 occurred_at=None,
                 graph=graph,
+                recorded_by=recorded_by(principal),
             )
             results.append(
                 {
@@ -539,6 +627,15 @@ def apply_review(
             intake.add_proposals([model])
             results.append({"kind": "new", "id": str(model.id), "status": "ok"})
 
+    _audit(
+        staff_store,
+        principal,
+        action="review.apply",
+        case_id=case.id,
+        target_kind="review_plan",
+        target_id=str(case.id),
+        detail={"result_count": len(results)},
+    )
     return ReviewApplyResponse(results=[ApplyResultItem(**row) for row in results])
 
 

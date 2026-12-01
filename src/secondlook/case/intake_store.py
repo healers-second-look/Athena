@@ -197,6 +197,7 @@ class IntakeStore:
         *,
         occurred_at: datetime | None = None,
         decided_by_note: str | None = None,
+        recorded_by: str | None = None,
     ) -> CaseEvent:
         """Commit a proposal as a case event. `occurred_at` defaults to the
         proposal's own clinical date (`occurred_on`); one of the two is required."""
@@ -226,7 +227,7 @@ class IntakeStore:
             payload=payload,
             occurred_at=occurred_at,
             source_document=source_document,
-            recorded_by=proposal.extractor,
+            recorded_by=recorded_by if recorded_by is not None else proposal.extractor,
         )
         # Always "accepted" once committed; whether it was edited first is
         # recorded in proposal_edits, not in the status.
