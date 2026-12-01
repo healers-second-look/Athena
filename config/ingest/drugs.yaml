@@ -1,0 +1,48 @@
+# Canonical generic names (lowercase) ← brand / abbreviation aliases.
+regimen_acronyms:
+  - AC
+  - TC
+  - TCHP
+  - EC
+
+drugs:
+  - canonical: trastuzumab
+    aliases: [herceptin]
+  - canonical: ado-trastuzumab emtansine
+    aliases: [kadcyla, t-dm1, tdm1]
+  - canonical: trastuzumab deruxtecan
+    aliases: [enhertu, t-dxd, tdxd]
+  - canonical: palbociclib
+    aliases: [ibrance]
+  - canonical: ribociclib
+    aliases: [kisqali]
+  - canonical: abemaciclib
+    aliases: [verzenio]
+  - canonical: osimertinib
+    aliases: [tagrisso]
+  - canonical: letrozole
+    aliases: [femara]
+  - canonical: anastrozole
+    aliases: [arimidex]
+  - canonical: tamoxifen
+    aliases: []
+  - canonical: fulvestrant
+    aliases: [faslodex]
+  - canonical: capecitabine
+    aliases: [xeloda]
+  - canonical: paclitaxel
+    aliases: [taxol]
+  - canonical: docetaxel
+    aliases: [taxotere]
+  - canonical: carboplatin
+    aliases: []
+  - canonical: cyclophosphamide
+    aliases: []
+  - canonical: doxorubicin
+    aliases: [adriamycin]
+  - canonical: pembrolizumab
+    aliases: [keytruda]
+  - canonical: olaparib
+    aliases: [lynparza]
+  - canonical: alpelisib
+    aliases: [piqray]

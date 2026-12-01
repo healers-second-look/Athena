@@ -1,0 +1,160 @@
+"""Unit tests for ingest reconcile (no database)."""
+
+from __future__ import annotations
+
+import uuid
+from datetime import UTC, datetime
+
+from secondlook.case.models import CaseEvent, ProposedEvent
+from secondlook.ingest.drafts import ProposalDraft
+from secondlook.ingest.reconcile import normalise_draft, normalise_regimen, reconcile
+
+STRUCTURED = "structured"
+GEN = "ingest.structured/1"
+
+
+def _draft(
+    event_type: str,
+    payload: dict,
+    *,
+    occurred_at: str | None = None,
+    conflict: dict | None = None,
+) -> ProposalDraft:
+    return ProposalDraft(
+        event_type=event_type,
+        payload=dict(payload),
+        field_confidences={k: 1.0 for k in payload},
+        evidence_spans={k: {"ref": "t", "verified": True} for k in payload},
+        extractor=STRUCTURED,
+        generator_version=GEN,
+        occurred_at=occurred_at,
+        conflict=conflict,
+    )
+
+
+def test_regimen_brand_combo_normalisation():
+    assert normalise_regimen("Herceptin + Taxol") == "paclitaxel + trastuzumab"
+    assert normalise_regimen("Kadcyla/trastuzumab") == "ado-trastuzumab emtansine + trastuzumab"
+    assert normalise_regimen("AC") == "AC"
+    assert normalise_regimen("letrozole and Femara") == "letrozole"
+
+
+def test_gene_and_variant_normalisation():
+    d = _draft("ALTERATION_OBSERVED", {"gene": "HER2", "variant": "p.Ser310Phe"})
+    out = normalise_draft(d)
+    assert out.payload["gene"] == "ERBB2"
+    assert out.payload["variant"] in {"S310F", "p.Ser310Phe", "Ser310Phe"}
+
+
+def test_duplicate_against_existing_event():
+    draft = _draft("PERFORMANCE_STATUS", {"scale": "ECOG", "value": 1, "assessed_on": "2026-02-01"})
+    event = CaseEvent(
+        id=uuid.uuid4(),
+        case_id=uuid.uuid4(),
+        event_type="PERFORMANCE_STATUS",
+        payload={"scale": "ECOG", "value": 1, "assessed_on": "2026-02-01"},
+        occurred_at=datetime(2026, 2, 1, tzinfo=UTC),
+        recorded_at=datetime.now(UTC),
+        source_document=None,
+        recorded_by="manual",
+    )
+    result = reconcile([draft], existing_events=[event], pending_proposals=[])
+    assert len(result.drafts) == 1
+    assert result.drafts[0].status == "duplicate"
+    assert result.drafts[0].duplicate_of == f"event:{event.id}"
+
+
+def test_duplicate_against_pending_proposal():
+    proposal_id = uuid.uuid4()
+    draft = _draft("LAB_RESULT", {"analyte": "hemoglobin", "value": 11.0, "unit": "g/dL"})
+    pending = ProposedEvent(
+        id=proposal_id,
+        case_id=uuid.uuid4(),
+        document_id=uuid.uuid4(),
+        event_type="LAB_RESULT",
+        payload={"analyte": "hemoglobin", "value": 11.0, "unit": "g/dL"},
+        field_confidences={},
+        evidence_spans={},
+        extractor=STRUCTURED,
+        generator_version=GEN,
+        status="pending",
+        created_at=datetime.now(UTC),
+    )
+    result = reconcile([draft], existing_events=[], pending_proposals=[pending])
+    assert result.drafts[0].status == "duplicate"
+    assert result.drafts[0].duplicate_of == f"proposal:{proposal_id}"
+
+
+def test_ecog_conflict_same_date():
+    existing = CaseEvent(
+        id=uuid.uuid4(),
+        case_id=uuid.uuid4(),
+        event_type="PERFORMANCE_STATUS",
+        payload={"scale": "ECOG", "value": 0, "assessed_on": "2026-03-01"},
+        occurred_at=datetime(2026, 3, 1, tzinfo=UTC),
+        recorded_at=datetime.now(UTC),
+        source_document=None,
+        recorded_by="manual",
+    )
+    draft = _draft("PERFORMANCE_STATUS", {"scale": "ECOG", "value": 2, "assessed_on": "2026-03-01"})
+    result = reconcile([draft], existing_events=[existing], pending_proposals=[])
+    item = result.drafts[0]
+    assert item.status == "pending"
+    assert item.draft.conflict is not None
+    assert "value" in item.draft.conflict["fields"]
+    assert f"event:{existing.id}" in item.draft.conflict["with"]
+
+
+def test_her2_ihc_conflict():
+    pending = ProposedEvent(
+        id=uuid.uuid4(),
+        case_id=uuid.uuid4(),
+        document_id=uuid.uuid4(),
+        event_type="BIOMARKER_MEASURED",
+        payload={"name": "HER2", "value": "2+", "measured_on": "2026-01-15"},
+        field_confidences={},
+        evidence_spans={},
+        extractor=STRUCTURED,
+        generator_version=GEN,
+        status="pending",
+        created_at=datetime.now(UTC),
+    )
+    draft = _draft(
+        "BIOMARKER_MEASURED",
+        {"name": "HER2", "value": "3+", "measured_on": "2026-01-15"},
+    )
+    result = reconcile([draft], existing_events=[], pending_proposals=[pending])
+    assert result.conflict_count == 1
+    assert result.drafts[0].draft.conflict is not None
+
+
+def test_lab_same_analyte_date_conflict():
+    existing = CaseEvent(
+        id=uuid.uuid4(),
+        case_id=uuid.uuid4(),
+        event_type="LAB_RESULT",
+        payload={
+            "analyte": "hemoglobin",
+            "value": 12.0,
+            "unit": "g/dL",
+            "measured_on": "2026-04-01",
+        },
+        occurred_at=datetime(2026, 4, 1, tzinfo=UTC),
+        recorded_at=datetime.now(UTC),
+        source_document=None,
+        recorded_by="manual",
+    )
+    draft = _draft(
+        "LAB_RESULT",
+        {"analyte": "Hb", "value": 10.5, "unit": "g/dL", "measured_on": "2026-04-01"},
+    )
+    result = reconcile([draft], existing_events=[existing], pending_proposals=[])
+    assert result.drafts[0].status == "pending"
+    assert "value" in result.drafts[0].draft.conflict["fields"]
+
+
+def test_within_batch_collapse():
+    a = _draft("ALTERATION_OBSERVED", {"gene": "EGFR", "variant": "L858R"})
+    b = _draft("ALTERATION_OBSERVED", {"gene": "EGFR", "variant": "L858R"})
+    result = reconcile([a, b], existing_events=[], pending_proposals=[])
+    assert len(result.drafts) == 1
