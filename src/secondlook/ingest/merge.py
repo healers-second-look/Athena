@@ -16,9 +16,19 @@ def _variant_short(variant: str) -> str:
     return min(forms, key=len).casefold()
 
 
-def _event_key(draft: ProposalDraft) -> tuple[Any, ...]:
-    payload = draft.payload
-    et = draft.event_type
+def identity_key(
+    draft_or_payload: ProposalDraft | dict[str, Any],
+    event_type: str | None = None,
+) -> tuple[Any, ...]:
+    """Stable identity key for an event (draft or payload dict)."""
+    if isinstance(draft_or_payload, ProposalDraft):
+        payload = draft_or_payload.payload
+        et = draft_or_payload.event_type
+    else:
+        if event_type is None:
+            raise TypeError("event_type required when draft_or_payload is a dict")
+        payload = draft_or_payload
+        et = event_type
     if et == "ALTERATION_OBSERVED":
         return (
             et,
@@ -46,7 +56,7 @@ def _event_key(draft: ProposalDraft) -> tuple[Any, ...]:
     return (et,)
 
 
-def _field_values_equal(a: object, b: object) -> bool:
+def field_values_equal(a: object, b: object) -> bool:
     if a == b:
         return True
     try:
@@ -95,7 +105,7 @@ def _merge_agreeing(a: ProposalDraft, b: ProposalDraft) -> ProposalDraft:
 def _conflict_fields(a: ProposalDraft, b: ProposalDraft) -> list[str]:
     fields: list[str] = []
     for key in set(a.payload) | set(b.payload):
-        if not _field_values_equal(a.payload.get(key), b.payload.get(key)):
+        if not field_values_equal(a.payload.get(key), b.payload.get(key)):
             fields.append(key)
     return sorted(fields)
 
@@ -114,12 +124,12 @@ def merge(
     for ti, td in enumerate(remaining_text):
         if ti in used_text:
             continue
-        key = _event_key(td)
+        key = identity_key(td)
         match_vi: int | None = None
         for vi, vd in enumerate(remaining_vision):
             if vi in used_vision:
                 continue
-            if _event_key(vd) == key:
+            if identity_key(vd) == key:
                 match_vi = vi
                 break
 
@@ -157,4 +167,4 @@ def merge(
     return out
 
 
-__all__ = ["MERGED_EXTRACTOR", "merge"]
+__all__ = ["MERGED_EXTRACTOR", "field_values_equal", "identity_key", "merge"]
