@@ -16,22 +16,38 @@ function walkJsx(dir) {
   return out
 }
 
-const FORBIDDEN = [
-  'recommended treatment',
-  'proven',
-  'will work',
-  'prescribe',
-  'diagnosis:',
-  'guaranteed',
+const FORBIDDEN_RE = [
+  /\brecommended treatment\b/i,
+  /\brecommend\b/i,
+  /\bproven\b/i,
+  /\bwill work\b/i,
+  /\bprescribe\b/i,
+  /\bdiagnosis:\b/i,
+  /\bguaranteed\b/i,
+  /\bcure\b/i,
 ]
+
+const REQUIRED_PHYSICIAN_RE = /for physician review/i
+
+function walkStrings(value, out = []) {
+  if (typeof value === 'string') out.push(value)
+  else if (value && typeof value === 'object') {
+    for (const v of Object.values(value)) walkStrings(v, out)
+  }
+  return out
+}
 
 describe('workspace i18n', () => {
   it('en.json passes copy rules', () => {
-    const blob = JSON.stringify(en).toLowerCase()
-    for (const phrase of FORBIDDEN) {
-      expect(blob.includes(phrase), `forbidden phrase: ${phrase}`).toBe(false)
+    const strings = walkStrings(en)
+    const blob = strings.join('\n')
+    for (const re of FORBIDDEN_RE) {
+      expect(re.test(blob), `forbidden phrase matched ${re}`).toBe(false)
     }
     expect(en['tier2.signalNote'].toLowerCase()).toContain('not clinical evidence')
+    for (const key of ['ask.caption', 'trials.intro', 'trials.access.hint', 'auth.signIn.subtitle']) {
+      expect(REQUIRED_PHYSICIAN_RE.test(en[key]), `missing physician-review wording in ${key}`).toBe(true)
+    }
   })
 
   it('has no raw JSX text literals in workspace screens', () => {

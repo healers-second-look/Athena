@@ -201,6 +201,9 @@ python -m pytest tests/web/test_render.py -k PerformanceBudget
 
 # Client bundle, against a real build
 cd web && npm run build && npm run budget
+
+# Single documented gate (vitest includes budget.gate.test.js — builds if dist/ missing)
+cd web && npm run test:all
 ```
 
 Both numbers move with the fixtures and with the dependency tree. Re-measure

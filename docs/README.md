@@ -13,7 +13,11 @@ India-localized extension of RareCure (open-source, MIT-licensed, peer-reviewed 
 | `tier2-structural-prediction.md` | Structural drug-response prediction tier spec (build-ready, and what the code implements) |
 | `data-sources.md` | Every external API/DB used: endpoints, auth, rate limits, licensing |
 | `api-contracts.md` | Internal request/response schemas between frontend, backend, and each module |
-| `ui-flow.md` | Doctor-facing UX: intake form → results screen, field-by-field |
+| `ui-flow.md` | Doctor workspace (`/w/*`) flows, copy rules, alert hierarchy |
+| `ui-review.md` | Heuristic 11-rule review per workspace screen |
+| `doctor-accounts.md` | Staff accounts, sessions, CSRF, audit, `staff_admin.py` |
+| `performance-budget.md` | Subsystem M bytes; workspace budget via `npm run test:all` |
+| `adr/0003-server-side-session-auth.md` | ADR: HttpOnly session cookie + CSRF for doctors |
 | `validation-plan.md` | Gold-standard test cases and pass/fail criteria, including the proximity-fallback criterion |
 | `tech-stack-setup.md` | Stack choices, install/setup steps, environment variables |
 | `local-setup.md` | macOS/Apple Silicon install hurdles: psycopg2, Playwright, the patched vina source build |
