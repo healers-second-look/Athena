@@ -1,5 +1,6 @@
 import {
   AuthError,
+  ConflictError,
   ForbiddenError,
   LockedError,
   NetworkError,
@@ -74,6 +75,7 @@ function mapError(status, body, headers) {
   if (status === 403) return new ForbiddenError(msg, { status, body })
   if (status === 404) return new NotFoundError(msg, { status, body })
   if (status === 423) return new LockedError(msg, { status, body })
+  if (status === 409) return new ConflictError(msg, { status, body })
   if (status === 429) {
     const retryAfter = Number(headers?.get?.('Retry-After') || body?.retry_after || 0)
     return new RateLimitError(msg, { status, body, retryAfter })

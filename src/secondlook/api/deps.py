@@ -114,6 +114,10 @@ def get_dispatch():
 
 
 def get_speech_model_for_task():
+    from secondlook.api.dev_fake_models import DevFakeSpeechModel, dev_fake_models_enabled
+
+    if dev_fake_models_enabled():
+        return DevFakeSpeechModel()
     from secondlook.llm.routing import get_speech_model_for_task as _get
 
     try:
@@ -129,6 +133,10 @@ def get_speech_model_for_task():
 
 
 def get_review_edit_model():
+    from secondlook.api.dev_fake_models import DevFakeReviewChatModel, dev_fake_models_enabled
+
+    if dev_fake_models_enabled():
+        return DevFakeReviewChatModel()
     from secondlook.llm.routing import get_model_for_task as _get
 
     try:

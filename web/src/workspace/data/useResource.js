@@ -190,3 +190,17 @@ export async function bulkAcceptProposals(caseId, proposalIds) {
 export function documentPageUrl(documentId, pageNumber) {
   return `/api/documents/${documentId}/pages/${pageNumber}`
 }
+
+export async function transcribeReviewAudio(caseId, file) {
+  const form = new FormData()
+  form.append('file', file, 'utterance.webm')
+  return requestMultipart(`/api/cases/${caseId}/review/transcribe`, form)
+}
+
+export async function interpretReview(caseId, body) {
+  return http.post(`/api/cases/${caseId}/review/interpret`, body)
+}
+
+export async function applyReviewPlan(caseId, body) {
+  return http.post(`/api/cases/${caseId}/review/apply`, body)
+}

@@ -96,6 +96,20 @@ await page.goto(BASE + '/w/cases/' + caseId + '/review', { waitUntil: 'domconten
 await page.waitForTimeout(2000)
 await shot(page, 'review-split-text-light-1440', 1440, 900, true)
 
+for (const [cor, name] of [
+  ['idle', 'correction-bar-idle'],
+  ['recording', 'correction-bar-recording'],
+  ['transcript', 'correction-transcript'],
+  ['readback', 'correction-readback'],
+]) {
+  await page.goto(BASE + '/w/ui?preview=1&correction=' + cor, { waitUntil: 'domcontentloaded' })
+  await page.waitForTimeout(400)
+  await shot(page, name + '-light-1440', 1440, 900, true)
+  await shot(page, name + '-light-390', 390, 844, true)
+  await shot(page, name + '-dark-1440', 1440, 900, false)
+}
+await page.goto(BASE + '/w/cases/' + caseId + '/review', { waitUntil: 'domcontentloaded' })
+
 const cards = page.locator('.ws-proposal-card')
 const n = await cards.count()
 for (let i = 0; i < n; i++) {

@@ -1,8 +1,8 @@
 
 import { chromium } from 'playwright'
-const auth = {"cookie":"athena_session=fmkim84JJtQoNRIlX4380GdsLJ5jezxpLC3foOP77ho","csrf":"48f29abfa6c5d63cfeb74c567399c3edcad6a11f0610e23721d3da3f730666bb"}
+const auth = {"cookie":"athena_session=Ih5kfckAPmCBHu3PxoXa3YkCDr9YlzpR3MsBLs2NnVk","csrf":"9b4f92d54b36566593c939c516886a69dcdaca8ce24f2005107ef5593159ac9e"}
 const BASE = "http://127.0.0.1:5173"
-const OUT = "/Users/trickyoutlaw/.swarm/worktrees/ui-integration/cursor-20261201-202002/web/.screens"
+const OUT = "/Users/trickyoutlaw/.swarm/worktrees/ui-integration/cursor-20261201-223751/web/.screens"
 const caseId = "a9441538-e319-4f43-b735-279e135da96c"
 
 async function theme(page, light) {
@@ -31,6 +31,20 @@ const page = await ctx.newPage()
 await page.goto(BASE + '/w/cases/' + caseId + '/review', { waitUntil: 'domcontentloaded', timeout: 90000 })
 await page.waitForTimeout(2000)
 await shot(page, 'review-split-text-light-1440', 1440, 900, true)
+
+for (const [cor, name] of [
+  ['idle', 'correction-bar-idle'],
+  ['recording', 'correction-bar-recording'],
+  ['transcript', 'correction-transcript'],
+  ['readback', 'correction-readback'],
+]) {
+  await page.goto(BASE + '/w/ui?preview=1&correction=' + cor, { waitUntil: 'domcontentloaded' })
+  await page.waitForTimeout(400)
+  await shot(page, name + '-light-1440', 1440, 900, true)
+  await shot(page, name + '-light-390', 390, 844, true)
+  await shot(page, name + '-dark-1440', 1440, 900, false)
+}
+await page.goto(BASE + '/w/cases/' + caseId + '/review', { waitUntil: 'domcontentloaded' })
 
 const cards = page.locator('.ws-proposal-card')
 const n = await cards.count()
@@ -75,11 +89,13 @@ await page.getByRole('button', { name: /Upload reports/i }).click()
 await page.waitForTimeout(500)
 await shot(page, 'review-upload-panel-light-1440', 1440, 900, true)
 
-await page.getByRole('button', { name: /Ready/i }).click({ timeout: 3000 }).catch(() => {})
-const bulk = page.getByRole('button', { name: /Confirm/i }).first()
-if (await bulk.count()) {
-  await bulk.click()
-  await page.waitForTimeout(400)
+await page.goto(BASE + '/w/cases/' + caseId + '/review', { waitUntil: 'domcontentloaded' })
+await page.getByRole('button', { name: /^Ready/i }).click({ timeout: 5000 }).catch(() => {})
+await page.waitForTimeout(600)
+const stickyConfirm = page.locator('.ws-sticky-action button').first()
+if (await stickyConfirm.count()) {
+  await stickyConfirm.click()
+  await page.waitForTimeout(500)
   await shot(page, 'review-bulk-confirm-light-1440', 1440, 900, true)
 }
 

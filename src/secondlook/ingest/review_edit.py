@@ -242,6 +242,148 @@ def build_proposal_context(proposals: list[ProposedEvent]) -> str:
     return json.dumps(rows, separators=(",", ":"), sort_keys=True)
 
 
+def _fmt_value(value: Any) -> str:
+    if isinstance(value, list):
+        return ", ".join(str(v) for v in value)
+    if isinstance(value, dict):
+        return json.dumps(value, separators=(",", ":"), sort_keys=True)
+    return str(value)
+
+
+def build_reference_context(proposals: list[ProposedEvent]) -> tuple[str, dict[str, str]]:
+    """One readable line per proposal with a short ref (P1, P2, ...).
+
+    Returns the text block and a ref -> proposal id map. Small local models
+    match "P3" far more reliably than a 36-character UUID inside nested JSON.
+    """
+    lines: list[str] = []
+    refs: dict[str, str] = {}
+    for index, p in enumerate(proposals, start=1):
+        ref = f"P{index}"
+        refs[ref] = str(p.id)
+        fields = "; ".join(
+            f"{k}={_fmt_value(v)}" for k, v in sorted(p.payload.items()) if v not in (None, "")
+        )
+        editable = ", ".join(sorted(allowed_fields(p.event_type)))
+        lines.append(f"{ref} | {p.event_type} | {fields} | editable: {editable}")
+    return "\n".join(lines), refs
+
+
+def map_refs_to_ids(data: dict[str, Any], refs: dict[str, str]) -> dict[str, Any]:
+    """Replace short refs in a parsed plan with real proposal ids.
+
+    Unknown refs are left as they are, so validation drops them as outside the
+    view instead of silently guessing.
+    """
+
+    def real(value: Any) -> Any:
+        key = str(value).strip()
+        return refs.get(key, refs.get(key.upper(), value))
+
+    out = dict(data)
+    out["edits"] = [
+        {**e, "proposal_id": real(e.get("proposal_id"))} if isinstance(e, dict) else e
+        for e in data.get("edits") or []
+    ]
+    for key in ("accept", "reject"):
+        items = []
+        for item in data.get(key) or []:
+            if isinstance(item, dict) and "proposal_id" in item:
+                items.append({**item, "proposal_id": real(item["proposal_id"])})
+            else:
+                items.append(real(item))
+        out[key] = items
+    return out
+
+
+# Words that point at an event type even when no payload value is named.
+_TYPE_CUES: dict[str, tuple[str, ...]] = {
+    "PERFORMANCE_STATUS": ("ecog", "kps", "karnofsky", "performance"),
+    "DISEASE_ASSESSMENT": (
+        "ct",
+        "scan",
+        "pet",
+        "mri",
+        "imaging",
+        "recist",
+        "progression",
+        "response",
+        "restaging",
+    ),
+    "TREATMENT_LINE": ("treatment", "therapy", "regimen", "line", "chemo", "chemotherapy"),
+    "LAB_RESULT": ("lab", "labs", "blood"),
+    "ALTERATION_OBSERVED": ("mutation", "variant", "alteration", "ngs", "vcf"),
+    "BIOMARKER_MEASURED": ("biomarker", "ihc", "receptor"),
+    "COMORBIDITY": ("comorbidity", "comorbidities", "history"),
+    "CLINICAL_QUESTION": ("question",),
+}
+# Payload fields whose values name the fact (what a doctor would say out loud).
+_NAME_FIELDS = ("name", "gene", "analyte", "regimen", "condition", "scale", "modality", "variant")
+_STOP = frozenset(
+    {
+        "total",
+        "count",
+        "serum",
+        "the",
+        "and",
+        "of",
+        "type",
+        "level",
+        "test",
+        "plus",
+        "mg",
+        "daily",
+        "with",
+        "on",
+        "in",
+        "is",
+        "was",
+        "one",
+        "two",
+        "three",
+        "positive",
+        "negative",
+    }
+)
+_TOKEN = re.compile(r"[a-z0-9]+(?:[-/][a-z0-9]+)*")
+
+
+def _tokens(text: str) -> set[str]:
+    out: set[str] = set()
+    for tok in _TOKEN.findall(text.lower()):
+        out.add(tok)
+        out.update(part for part in re.split(r"[-/]", tok) if part)
+    return out
+
+
+def select_relevant_proposals(
+    proposals: list[ProposedEvent], instruction: str, *, limit: int = 15
+) -> list[ProposedEvent]:
+    """Deterministically narrow the facts shown to the model to those the instruction names.
+
+    A small local model given 27 facts mixes up which one the doctor meant; given
+    the three HER2 results it does not. When nothing matches, all facts are kept
+    and the model reports what it could not map as "unclear". This only decides
+    what the model sees — the plan is still validated against every fact in view.
+    """
+    words = _tokens(instruction)
+    if not words:
+        return proposals
+    hits: list[ProposedEvent] = []
+    for p in proposals:
+        names: set[str] = set()
+        for field in _NAME_FIELDS:
+            value = p.payload.get(field)
+            if isinstance(value, str):
+                names |= {t for t in _tokens(value) if t not in _STOP and len(t) >= 2}
+        cues = set(_TYPE_CUES.get(p.event_type, ()))
+        if names & words or cues & words:
+            hits.append(p)
+    if not hits:
+        return proposals
+    return hits[:limit]
+
+
 def call_review_edit_model(
     model: ChatModel,
     *,
@@ -249,14 +391,12 @@ def call_review_edit_model(
     proposals: list[ProposedEvent],
 ) -> tuple[dict[str, Any] | None, list[ModelResponse]]:
     prompt = get_prompt("ingest.review_edit")
-    params: GenerationParams | None = None
+    params = GenerationParams(temperature=0.0)
     if model.capabilities.json_schema:
-        params = GenerationParams(response_schema=REVIEW_EDIT_RESPONSE_SCHEMA)
-    context = build_proposal_context(proposals)
-    user = json.dumps(
-        {"instruction": instruction, "proposals": json.loads(context)},
-        separators=(",", ":"),
-    )
+        params = GenerationParams(temperature=0.0, response_schema=REVIEW_EDIT_RESPONSE_SCHEMA)
+    shown = select_relevant_proposals(proposals, instruction)
+    context, refs = build_reference_context(shown)
+    user = f"INSTRUCTION: {instruction}\nFACTS:\n{context}\nOutput:"
     messages = [Message.system(prompt.text), Message.user(user)]
     responses: list[ModelResponse] = []
     response = model.generate(messages, params=params)
@@ -267,11 +407,14 @@ def call_review_edit_model(
     if parsed is None:
         parsed = parse_review_edit_payload(response.text)
     if parsed is not None:
-        return parsed, responses
+        return map_refs_to_ids(parsed, refs), responses
     repair = get_prompt("ingest.review_edit.repair")
     repair_messages = [
         Message.system(repair.text),
-        Message.user("The previous output was not valid review_edit JSON."),
+        Message.user(
+            "The previous output was not valid review_edit JSON. Use the refs P1, P2, ... "
+            f"as proposal ids.\nINSTRUCTION: {instruction}\nFACTS:\n{context}"
+        ),
     ]
     repaired = model.generate(repair_messages, params=params)
     responses.append(repaired)
@@ -279,6 +422,8 @@ def call_review_edit_model(
         parsed = parse_review_edit_payload(repaired.parsed_json)
     if parsed is None:
         parsed = parse_review_edit_payload(repaired.text)
+    if parsed is not None:
+        parsed = map_refs_to_ids(parsed, refs)
     return parsed, responses
 
 
@@ -332,6 +477,15 @@ def detect_raw_safety_violations(
     return drops
 
 
+def _same_value(before: Any, after: Any) -> bool:
+    if before == after:
+        return True
+    try:
+        return float(before) == float(after)
+    except (TypeError, ValueError):
+        return str(before).strip().lower() == str(after).strip().lower()
+
+
 def validate_interpretation(
     raw: dict[str, Any],
     proposals: list[ProposedEvent],
@@ -342,6 +496,9 @@ def validate_interpretation(
     accept_out: list[PlanAcceptItem] = []
     reject_out: list[PlanRejectItem] = []
     new_out: list[PlanNewProposal] = []
+    # Ids the doctor confirmed by stating the value the fact already has
+    # ("ECOG is 1" when ECOG is 1). Small models emit these as no-change edits.
+    confirmed: list[str] = []
     unclear = raw.get("unclear")
     if unclear is not None:
         unclear = str(unclear).strip() or None
@@ -381,7 +538,8 @@ def validate_interpretation(
             )
             continue
         before = proposal.payload.get(field)
-        if before == normalised:
+        if _same_value(before, normalised):
+            confirmed.append(pid)
             continue
         edits_out.append(
             PlanEditItem(
@@ -393,18 +551,35 @@ def validate_interpretation(
         )
 
     for token in raw.get("accept") or []:
-        pid = str(token)
+        pid = str(token.get("proposal_id", "")) if isinstance(token, dict) else str(token)
         if pid not in by_id:
             drops.append(InterpretationDrop(kind="accept", detail=pid, reason="unknown_proposal"))
             continue
         accept_out.append(PlanAcceptItem(proposal_id=pid))
 
     for token in raw.get("reject") or []:
-        pid = str(token)
+        pid = str(token.get("proposal_id", "")) if isinstance(token, dict) else str(token)
         if pid not in by_id:
             drops.append(InterpretationDrop(kind="reject", detail=pid, reason="unknown_proposal"))
             continue
         reject_out.append(PlanRejectItem(proposal_id=pid))
+
+    # A confirmation becomes an accept unless the fact is also edited, rejected
+    # or already accepted in this plan. Accepts are de-duplicated.
+    edited_ids = {e.proposal_id for e in edits_out}
+    rejected_ids = {r.proposal_id for r in reject_out}
+    seen_accept: set[str] = set()
+    deduped: list[PlanAcceptItem] = []
+    for item in [*accept_out, *(PlanAcceptItem(proposal_id=pid) for pid in confirmed)]:
+        if item.proposal_id in seen_accept or item.proposal_id in rejected_ids:
+            continue
+        if item.proposal_id in edited_ids:
+            # An edited fact is reviewed again after the edit; accepting it in
+            # the same plan would commit a value the doctor has not read back.
+            continue
+        seen_accept.add(item.proposal_id)
+        deduped.append(item)
+    accept_out = deduped
 
     for item in raw.get("new") or []:
         if not isinstance(item, dict):
@@ -504,6 +679,9 @@ __all__ = [
     "ALLOWED_FIELDS",
     "allowed_fields",
     "build_proposal_context",
+    "build_reference_context",
+    "map_refs_to_ids",
+    "select_relevant_proposals",
     "call_review_edit_model",
     "detect_raw_safety_violations",
     "new_proposal_model",

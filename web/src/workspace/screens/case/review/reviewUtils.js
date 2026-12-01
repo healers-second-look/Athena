@@ -82,7 +82,8 @@ export function proposalHeadline(proposal) {
     return t('review.headline.alteration', { gene: p.gene, variant: p.variant, vaf })
   }
   if (type === 'PERFORMANCE_STATUS') {
-    const date = proposal.occurred_on || p.assessed_on || ''
+    const day = proposal.occurred_on || p.assessed_on || ''
+    const date = day ? ` · ${day}` : ''
     return t('review.headline.performance', { scale: p.scale, value: p.value, date })
   }
   if (type === 'LAB_RESULT') {

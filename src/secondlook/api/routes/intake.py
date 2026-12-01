@@ -6,7 +6,7 @@ import os
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Query, UploadFile
 from sqlalchemy import select
 from sqlalchemy.orm import Session, joinedload
 
@@ -20,6 +20,11 @@ from secondlook.api.deps import (
     get_session,
     get_speech_model_for_task,
     get_store,
+)
+from secondlook.api.dev_fake_models import (
+    DEV_TRANSCRIPT_HEADER,
+    dev_fake_models_enabled,
+    dev_transcript_header,
 )
 from secondlook.api.intake_helpers import (
     accept_proposal_with_changes,
@@ -452,8 +457,11 @@ async def transcribe_review(
     file: UploadFile = File(...),
     speech_model=Depends(get_speech_model_for_task),
     _: Principal = Depends(get_principal),
+    x_dev_transcript: str | None = Header(default=None, alias=DEV_TRANSCRIPT_HEADER),
 ) -> TranscribeResponse:
     del case
+    if dev_fake_models_enabled():
+        dev_transcript_header.set(x_dev_transcript)
     data = await _read_upload(file, limit=10 * 1024 * 1024)
     try:
         wav, duration = prepare_review_audio(
@@ -470,7 +478,7 @@ async def transcribe_review(
         raise HTTPException(status_code=415, detail=message) from exc
     transcript = speech_model.transcribe(wav, media_type="audio/wav")
     return TranscribeResponse(
-        text=transcript.text,
+        text=fix_clinical_terms(transcript.text.strip()),
         language=transcript.language,
         duration_s=duration or transcript.duration_s,
     )

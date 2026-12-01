@@ -51,6 +51,11 @@ vi.mock('../CaseUploadContext.jsx', () => ({
   useCaseUpload: () => ({ openUpload: vi.fn() }),
 }))
 
+vi.mock('../../../correction/CorrectionFlow.jsx', () => ({
+  CorrectionFlow: () => null,
+  useCorrectionExpand: () => ({ open: false, setOpen: vi.fn() }),
+}))
+
 describe('ReviewTab', () => {
   beforeEach(() => {
     vi.clearAllMocks()
