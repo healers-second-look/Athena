@@ -1,52 +1,82 @@
-# UI Flow — Doctor-Facing Interface
+# UI Flow — Doctor workspace (`/w/*`)
 
-## Screen 1 — Patient/case intake
+High-stakes rules (calm defaults, alert hierarchy, provenance, read-back, friction matched to risk) are asserted in `web/src/workspace/highStakes.test.jsx` and reviewed screen-by-screen in `docs/ui-review.md`.
 
-Fields:
-- Cancer type (dropdown/autocomplete, scoped to your pre-loaded CIViC subset for V1)
-- Gene (text/autocomplete)
-- Mutation (text field, accepts shorthand or HGVS — show format hint: "e.g. R175H or p.Arg175His")
-- Optional: report upload (PDF) — **stretch feature, not V1 core**
+## Alert hierarchy
 
-## Screen 2 — Doctor's clinical form
+Four levels everywhere in the workspace: **Info**, **Advisory**, **Caution**, **Warning**. Each level uses a distinct colour token, icon, and text label (`Alert.jsx`, `Toast.jsx`). Caution and Warning never auto-dismiss.
 
-Fields:
-- Prior treatments tried (repeatable: drug name + outcome/reason stopped)
-- Clinical question (free text — what the doctor actually wants answered)
-- Manual override toggle: "Also run structural/computational analysis" (available even if Tier 1 finds strong evidence)
+## Copy rules
 
-Submit → calls `POST /api/query` (see `api-contracts.md`).
+Banned in UI strings (`web/src/workspace/i18n/locales/en.json`, enforced by `i18n.test.js`):
 
-## Screen 3 — Processing state
+- recommended treatment, recommend, proven, will work, guaranteed, cure (word boundaries, case-insensitive)
+- Also avoided: prescribe, diagnosis:
 
-- Show which stage is active: "Searching documented evidence…" → (if triggered) "No strong match found — running structural analysis…" → "Preparing results."
-- If any component is using a cached/pre-computed result (demo mode), do not hide this — show a small "cached result" indicator per section rather than pretending it's live, to keep the demo honest to yourselves and avoid confusion if a judge asks.
+Required phrasing where clinical judgement is implied:
 
-## Screen 4 — Results screen
+- **“for physician review”** on sign-in subtitle, Ask caption, Trials intro, and access-pathway search hint.
 
-**Section A — Documented evidence (Tier 1)**
-- Visual style: solid border, green accent.
-- Each card: drug/trial name, evidence level, one-line summary, source link (trial ID / CIViC entry / PubMed citation), clickable.
-- If empty: explicit "No documented evidence found for this exact mutation" message — never an empty section with no explanation.
+Use: documented, pending review, computational signal (Tier 2 elsewhere), plausibility.
 
-**Section B — Computational signal (Tier 2)**, shown only if it ran
-- Visual style: amber/outlined border, clearly separated from Section A, persistent header badge: **"COMPUTATIONAL PLAUSIBILITY SIGNAL — NOT CLINICAL EVIDENCE."**
-- Each card: drug name, predicted label (reduced/retained/uncertain), method used (mCSM-lig or docking), structure source + confidence flag, binding-site distance if available, AlphaMissense pathogenicity context.
-- Fixed disclaimer text (from `tier2-structural-prediction.md` §10) shown once at the top of this section, not per-card (avoid clutter, but must be unmissable).
-- Sort order: predicted effect magnitude × confidence × structural reliability, with India-availability/approval status as a tiebreaker if you've wired in CDSCO data.
+## Primary flow
 
-**Section C — Failures/inconclusive states**, shown if any occurred
-- Render the exact message from `tier2-structural-prediction.md` §8 or the Tier 1 equivalent — never omit this section if a failure object was returned.
+```text
+Sign in → Patients → New patient → Upload documents → Review queue
+  → (compare | edit | accept | reject | bulk structured)
+  → Correction bar (voice or typed) → Read-back sheet → Apply
+  → Overview + changes → Ask → Trials → Sign out
+```
 
-**Synthesis summary** (top of results screen, above A/B/C)
-- Short LLM-generated paragraph referencing only items shown below it, each claim traceable via the citation/source shown in the relevant card.
+### 1 — Sign in (`/w/sign-in`)
 
-## Copy rules (apply everywhere in this UI)
+Email + password → session cookie + CSRF token. Idle warning 2 minutes before timeout.
 
-- Use: "predicted," "computational signal," "plausibility," "for physician review."
-- Never use: "diagnosis," "prescribed," "recommended treatment," "proven," "will work."
-- Every Tier 2 element visually distinct from Tier 1 at a glance (color, border style, badge) — a doctor scanning quickly should never mistake one for the other.
+### 2 — Patients (`/w/`)
 
-## Demo script screen (internal, not shown to judges as a UI screen — for your team's rehearsal)
+Searchable case list; open case or create new patient.
 
-See `validation-plan.md` for the two required demo cases (one Tier 1 path, one Tier 2 path) and how to present the difference live.
+### 3 — New patient (panel)
+
+Label, cancer type, optional age/stage; inline validation.
+
+### 4 — Case shell (all tabs)
+
+Fixed **case strip**: patient, cancer/stage, molecular, current line, ECOG, open question, review pills — same order on every tab (`CaseStrip.jsx`).
+
+Tabs: Overview | Review | Timeline | Trials | Ask.
+
+### 5 — Upload (panel from review/overview)
+
+Structured paths (VCF, lab CSV) and documents; blocked ingest surfaces Caution/Warning.
+
+### 6 — Review queue
+
+Proposal cards: provenance chip, verified/unverified, low-confidence fields, conflicts with compare. Accept blocked until source viewed on risky cards; swipe and bulk accept only for verified, non-conflict **structured** rows.
+
+### 7 — Correction
+
+Voice or typed instruction → interpret → **read-back** with per-row checkboxes → Confirm applies plan.
+
+### 8 — Overview
+
+Confirmed projection plus unseen changes; explicit “Mark as seen”.
+
+### 9 — Ask
+
+Question with citations; rail or tab; caption reminds physician review.
+
+### 10 — Trials
+
+Eligibility match list (no per-criterion pass/fail ticks — API returns matched criterion text only). Access pathways in dev graph `harness_check` load as `unreviewed` until curated.
+
+### Legacy routes
+
+`/cases/:id`, `/cases/:id/queue`, `/cases/:id/timeline`, `/findings/:id` **redirect** into `/w/*` (`App.jsx`). `/chat*` and `/study*` unchanged.
+
+## Automated checks
+
+```bash
+cd web && npm run test:all    # vitest + build + bundle budget
+python validation/e2e_workspace.py   # live API, see env vars in file header
+```
