@@ -28,6 +28,7 @@ class ProposalDraft:
     extractor: str
     generator_version: str
     occurred_at: str | None = None
+    conflict: dict[str, Any] | None = None
 
     def to_model(self, case_id: uuid.UUID, document_id: uuid.UUID) -> ProposedEvent:
         """Build a pending `ProposedEvent` for `IntakeStore.add_proposals`."""
@@ -43,6 +44,7 @@ class ProposalDraft:
             generator_version=self.generator_version,
             status="pending",
             occurred_on=self.occurred_at,
+            conflict=dict(self.conflict) if self.conflict else None,
             created_at=datetime.now(UTC),
         )
 
@@ -105,6 +107,7 @@ def try_add_draft(
             extractor=extractor,
             generator_version=generator_version,
             occurred_at=occurred_at,
+            conflict=None,
         )
     )
 

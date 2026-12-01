@@ -124,6 +124,17 @@ _AGENT_SELF_CHECK = (
     "Do not add claims, edit claim text, or cite new source ids."
 )
 
+
+def _ingest_prompt_snapshots() -> dict[str, str]:
+    """Ingest prompts are many, so their snapshot texts live in a committed JSON
+    file. Changing a prompt means bumping its version and updating that file."""
+    import json
+    from pathlib import Path
+
+    path = Path(__file__).with_name("ingest_prompt_snapshots.json")
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 PROMPT_SNAPSHOTS: dict[str, str] = {
     "chat.system@1": _CHAT_SYSTEM,
     "chat.plugin.citation_guard.with_sources@1": _CITATION_WITH_SOURCES,
@@ -141,3 +152,4 @@ PROMPT_SNAPSHOTS: dict[str, str] = {
     "agent.prompted_protocol@1": _AGENT_PROMPTED_PROTOCOL,
     "agent.self_check@1": _AGENT_SELF_CHECK,
 }
+PROMPT_SNAPSHOTS.update(_ingest_prompt_snapshots())
