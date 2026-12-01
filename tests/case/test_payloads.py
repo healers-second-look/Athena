@@ -60,3 +60,12 @@ def test_biomarker_string_value_still_valid():
         {"name": "HER2", "value": "IHC 2+ / ISH negative"},
     )
     assert out["value"] == "IHC 2+ / ISH negative"
+
+
+def test_alteration_vaf_is_kept_and_range_checked():
+    out = validate_payload(
+        "ALTERATION_OBSERVED", {"gene": "PIK3CA", "variant": "p.E542K", "vaf": 0.31}
+    )
+    assert out["vaf"] == 0.31
+    with pytest.raises(PayloadError):
+        validate_payload("ALTERATION_OBSERVED", {"gene": "PIK3CA", "variant": "p.E542K", "vaf": 31})

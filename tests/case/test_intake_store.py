@@ -130,3 +130,35 @@ def test_record_edit_and_reject(session):
     assert updated.payload["value"] == 12.5
     intake.reject(proposal.id, reviewer_note="out of scope")
     assert intake.get_proposal(proposal.id).status == "rejected"
+
+
+def test_accept_defaults_to_the_proposals_clinical_date(session):
+    store = CaseStore(session)
+    intake = IntakeStore(session, store)
+    case = store.create_case(label="Intake D", cancer_type="Breast")
+    doc = intake.add_source_document(
+        case.id, kind="lab_table", content_sha256="sha-d", deid_version="v1", redaction_counts={}
+    )
+
+    def proposal(occurred_on):
+        return ProposedEvent(
+            id=uuid.uuid4(),
+            case_id=case.id,
+            document_id=doc.id,
+            event_type="LAB_RESULT",
+            payload={"analyte": "ALT", "value": 54, "unit": "U/L"},
+            field_confidences={},
+            evidence_spans={},
+            extractor="structured",
+            generator_version="test/1",
+            status="pending",
+            occurred_on=occurred_on,
+            created_at=datetime.now(UTC),
+        )
+
+    dated, undated = proposal("2026-02-11"), proposal(None)
+    intake.add_proposals([dated, undated])
+    event = intake.accept(dated.id)
+    assert event.occurred_at == datetime(2026, 2, 11, tzinfo=UTC)
+    with pytest.raises(ValueError, match="no clinical date"):
+        intake.accept(undated.id)

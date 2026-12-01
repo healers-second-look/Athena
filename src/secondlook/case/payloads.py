@@ -77,6 +77,11 @@ def _validate_alteration(payload: dict[str, Any]) -> dict[str, Any]:
                 out[key] = _optional_str(payload, key)
     if "origin" in payload and payload["origin"] is not None:
         out["origin"] = _optional_str(payload, "origin")
+    if "vaf" in payload and payload["vaf"] is not None:
+        vaf = payload["vaf"]
+        if isinstance(vaf, bool) or not isinstance(vaf, (int, float)) or not 0 <= vaf <= 1:
+            raise PayloadError(f"{event_type}: vaf must be a fraction between 0 and 1")
+        out["vaf"] = float(vaf)
     return out
 
 

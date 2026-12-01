@@ -1,0 +1,57 @@
+analytes:
+  - canonical: hemoglobin
+    aliases: [hb, haemoglobin, hgb]
+    unit: g/dL
+    panel: CBC
+    conversions:
+      - from: g/L
+        to: g/dL
+        factor: 0.1
+  - canonical: WBC
+    aliases: [wbc count, total leucocyte count, tlc]
+    unit: "10^9/L"
+    panel: CBC
+  - canonical: creatinine
+    aliases: [serum creatinine, s.creatinine]
+    unit: mg/dL
+    panel: RFT
+    conversions:
+      - from: µmol/L
+        to: mg/dL
+        factor: 0.0113
+      - from: umol/L
+        to: mg/dL
+        factor: 0.0113
+  - canonical: "CA 15-3"
+    aliases: [ca15-3, ca 15.3]
+    unit: U/mL
+    panel: tumour markers
+  - canonical: "CA 27.29"
+    aliases: [ca27.29]
+    unit: U/mL
+    panel: tumour markers
+  - canonical: CEA
+    aliases: [carcinoembryonic antigen]
+    unit: ng/mL
+    panel: tumour markers
+  - canonical: "CA-125"
+    aliases: [ca125, ca 125]
+    unit: U/mL
+    panel: tumour markers
+  - canonical: AFP
+    aliases: [alpha fetoprotein, alpha-fetoprotein]
+    unit: ng/mL
+    panel: tumour markers
+
+biomarker_rows:
+  - patterns: [her2, erbb2, her-2]
+    name: HER2
+  - patterns: [er status, estrogen receptor, er ]
+    name: ER
+  - patterns: [pr status, progesterone receptor, pr ]
+    name: PR
+  - patterns: [ki-67, ki67]
+    name: Ki-67
+
+performance_rows:
+  - patterns: [ecog]

@@ -75,6 +75,7 @@ def upgrade() -> None:
             sa.ForeignKey("case_events.id"),
             nullable=True,
         ),
+        sa.Column("occurred_on", sa.String(10), nullable=True),
         sa.Column("created_at", sa.TIMESTAMP(timezone=True), nullable=False),
         sa.Column("decided_at", sa.TIMESTAMP(timezone=True), nullable=True),
     )

@@ -255,6 +255,9 @@ class ProposedEvent(Base):
     committed_event_id: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("case_events.id"), nullable=True
     )
+    # Clinical date the document gives for this fact (ISO YYYY-MM-DD), if any;
+    # used as the event's occurred_at when the proposal is accepted.
+    occurred_on: Mapped[str | None] = mapped_column(String(10), nullable=True)
     created_at: Mapped[datetime] = mapped_column(TIMESTAMP(timezone=True), nullable=False)
     decided_at: Mapped[datetime | None] = mapped_column(TIMESTAMP(timezone=True), nullable=True)
 

@@ -1,0 +1,32 @@
+analyte:
+  - investigation
+  - test name
+  - parameter
+  - analyte
+  - test
+value:
+  - result
+  - observed value
+  - value
+unit:
+  - units
+  - unit
+reference_range:
+  - biological reference interval
+  - ref. range
+  - reference range
+reference_low:
+  - reference low
+  - low
+reference_high:
+  - reference high
+  - high
+flag:
+  - flag
+  - abnormal flag
+  - h/l
+date:
+  - sample collected on
+  - collected on
+  - date
+  - report date
