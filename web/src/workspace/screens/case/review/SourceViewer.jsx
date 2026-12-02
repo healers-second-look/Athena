@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Tabs } from '../../../components/Tabs.jsx'
 import { Alert } from '../../../components/Alert.jsx'
 import { Button } from '../../../components/Button.jsx'
@@ -143,7 +143,21 @@ function PageSource({ doc, proposal, onViewed }) {
   const [pan, setPan] = useState({ x: 0, y: 0 })
   const drag = useRef(null)
   const imgWrap = useRef(null)
+  const canvasRef = useRef(null)
   const seen = useRef(false)
+
+  // Fit = the whole page width inside the pane (never enlarged past natural size).
+  const fitZoom = useCallback(() => {
+    const width = canvasRef.current?.clientWidth
+    if (!width || !meta?.width) return 1
+    return Math.min(1, Math.max(0.2, (width - 16) / meta.width))
+  }, [meta])
+
+  useEffect(() => {
+    if (loading || !meta?.width) return
+    setZoom(fitZoom())
+    setPan({ x: 0, y: 0 })
+  }, [loading, meta, fitZoom])
 
   useEffect(() => {
     let cancelled = false
@@ -175,7 +189,7 @@ function PageSource({ doc, proposal, onViewed }) {
     if (!e.ctrlKey && !e.metaKey) return
     e.preventDefault()
     const delta = e.deltaY > 0 ? -0.1 : 0.1
-    setZoom((z) => Math.min(4, Math.max(0.5, z + delta)))
+    setZoom((z) => Math.min(4, Math.max(0.2, z + delta)))
   }
 
   if (loading) return <Spinner label={t('review.source.loadingPage')} />
@@ -190,18 +204,26 @@ function PageSource({ doc, proposal, onViewed }) {
   return (
     <div className="ws-page-viewer">
       <div className="ws-page-viewer__toolbar">
-        <Button variant="ghost" size="sm" onClick={() => setZoom(1)}>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            setZoom(fitZoom())
+            setPan({ x: 0, y: 0 })
+          }}
+        >
           {t('review.source.fit')}
         </Button>
         <Button variant="ghost" size="sm" onClick={() => setZoom((z) => Math.min(4, z + 0.25))}>
           +
         </Button>
-        <Button variant="ghost" size="sm" onClick={() => setZoom((z) => Math.max(0.5, z - 0.25))}>
+        <Button variant="ghost" size="sm" onClick={() => setZoom((z) => Math.max(0.2, z - 0.25))}>
           −
         </Button>
       </div>
       <div
         className="ws-page-viewer__canvas"
+        ref={canvasRef}
         onWheel={onWheel}
         onPointerDown={(e) => {
           drag.current = { x: e.clientX - pan.x, y: e.clientY - pan.y }
