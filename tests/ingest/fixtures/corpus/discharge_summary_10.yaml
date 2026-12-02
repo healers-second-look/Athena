@@ -1,0 +1,25 @@
+id: discharge_summary_10
+document_type: discharge_summary
+reference_date: '2024-06-15'
+planted_identifiers:
+- value: Arjun Mehta
+  category: NAME
+- value: UHD773456
+  category: ID
+- value: MRN78082
+  category: ID
+- value: +91 8288306788
+  category: PHONE
+- value: 25/03/1966
+  category: DOB
+- value: A. Kumar
+  category: CLINICIAN
+- value: 78 MG Road, Bengaluru, Karnataka 992906
+  category: ADDRESS
+- value: 5367 3414 9845
+  category: AADHAAR
+- value: XPDCF3300R
+  category: PAN
+- value: patient90@example.invalid
+  category: EMAIL
+gold_events: []

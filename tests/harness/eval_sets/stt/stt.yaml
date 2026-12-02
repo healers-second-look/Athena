@@ -1,0 +1,61 @@
+cases:
+- id: stt_01
+  file: stt_01.wav
+  spoken: HER2 is two plus, not three plus.
+  key_terms:
+  - HER2
+  - 2+
+  - 3+
+- id: stt_02
+  file: stt_02.wav
+  spoken: ECOG was one at the last visit.
+  key_terms:
+  - ECOG
+  - '1'
+- id: stt_03
+  file: stt_03.wav
+  spoken: Started on palbociclib with letrozole.
+  key_terms:
+  - palbociclib
+  - letrozole
+- id: stt_04
+  file: stt_04.wav
+  spoken: Stop ribociclib because of neutropenia.
+  key_terms:
+  - ribociclib
+  - neutropenia
+- id: stt_05
+  file: stt_05.wav
+  spoken: Haemoglobin is ten point nine.
+  key_terms:
+  - '10.9'
+- id: stt_06
+  file: stt_06.wav
+  spoken: PIK3CA E542K detected on next generation sequencing.
+  key_terms:
+  - PIK3CA
+  - E542K
+- id: stt_07
+  file: stt_07.wav
+  spoken: Accept the CT result showing progressive disease.
+  key_terms:
+  - CT
+  - progressive disease
+- id: stt_08
+  file: stt_08.wav
+  spoken: Add type two diabetes as a comorbidity.
+  key_terms:
+  - diabetes
+  - comorbidity
+- id: stt_09
+  file: stt_09.wav
+  spoken: Consider alpelisib and fulvestrant next.
+  key_terms:
+  - alpelisib
+  - fulvestrant
+- id: stt_10
+  file: stt_10.wav
+  spoken: Ki-67 is twenty five percent.
+  key_terms:
+  - Ki-67
+  - 25%

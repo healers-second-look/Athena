@@ -19,6 +19,7 @@ from __future__ import annotations
 from fastapi import APIRouter, Depends
 
 from secondlook.api.deps import get_existing_case
+from secondlook.api.principal import Principal, get_principal
 from secondlook.api.schemas import TimelineBundleView
 from secondlook.timeline.reference_data import get_patient_timeline
 
@@ -26,7 +27,10 @@ router = APIRouter(tags=["timeline"])
 
 
 @router.get("/api/cases/{case_id}/timeline", response_model=TimelineBundleView)
-def read_timeline(case=Depends(get_existing_case)) -> TimelineBundleView:
+def read_timeline(
+    case=Depends(get_existing_case),
+    _: Principal = Depends(get_principal),
+) -> TimelineBundleView:
     bundle = get_patient_timeline(str(case.id))
     return TimelineBundleView(**bundle.as_dict())
 

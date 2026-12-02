@@ -1,0 +1,115 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "pat-demo",
+        "birthDate": "1974-08-14",
+        "name": [
+          {
+            "text": "Kavya Raghunathan"
+          }
+        ],
+        "identifier": [
+          {
+            "value": "KMH4471902"
+          }
+        ],
+        "telecom": [
+          {
+            "value": "+91 98451 22007"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "cond-cancer",
+        "code": {
+          "text": "Invasive ductal carcinoma of breast, metastatic"
+        },
+        "clinicalStatus": {
+          "text": "active"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "cond-dm",
+        "code": {
+          "text": "Type 2 diabetes mellitus"
+        },
+        "clinicalStatus": {
+          "text": "active"
+        },
+        "onsetDateTime": "2019-06-01"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-her2-liver",
+        "code": {
+          "text": "HER2 by IHC"
+        },
+        "valueString": "2+",
+        "effectiveDateTime": "2026-11-21"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-er",
+        "code": {
+          "text": "Estrogen receptor"
+        },
+        "valueString": "Positive",
+        "effectiveDateTime": "2023-03-16"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationStatement",
+        "id": "med-letrozole",
+        "status": "stopped",
+        "medicationCodeableConcept": {
+          "text": "Letrozole"
+        },
+        "effectivePeriod": {
+          "start": "2025-01-10",
+          "end": "2026-11-20"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationStatement",
+        "id": "med-palbo",
+        "status": "stopped",
+        "medicationCodeableConcept": {
+          "text": "Palbociclib"
+        },
+        "effectivePeriod": {
+          "start": "2025-01-10",
+          "end": "2026-11-20"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "dx-tb-note",
+        "presentedForm": [
+          {
+            "contentType": "text/plain",
+            "data": "VHVtb3VyIGJvYXJkIG5vdGUgMjEtMTEtMjAyNjogcHJvZ3Jlc3Npb24gb24gbGV0cm96b2xlICsgcGFsYm9jaWNsaWIuIFBJSzNDQSBwLkU1NDJLIG9uIE5HUy4gSEVSMiByZS10ZXN0ZWQgb24gbGl2ZXIgY29yZTogSUhDIDIrLCBJU0ggbm90IGFtcGxpZmllZC4="
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+id: lab_report_08
+document_type: lab_report
+reference_date: '2024-06-15'
+planted_identifiers:
+- value: Mohammed Farooq
+  category: NAME
+- value: UHD665786
+  category: ID
+- value: MRN50115
+  category: ID
+- value: +91 8482148000
+  category: PHONE
+- value: 23/01/1995
+  category: DOB
+- value: A. Kumar
+  category: CLINICIAN
+gold_events:
+- event_type: LAB_RESULT
+  fields:
+    analyte:
+      acceptable:
+      - Hemoglobin
+      - Haemoglobin
+      - Hb
+    value:
+      acceptable:
+      - 11.2
+      - 11.2 g/dL
+- event_type: LAB_RESULT
+  fields:
+    analyte:
+      acceptable:
+      - CA 15-3
+      - CA15-3
+    value:
+      acceptable:
+      - 28.4
+      - 28.4 U/mL

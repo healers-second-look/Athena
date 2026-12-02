@@ -22,6 +22,8 @@ import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
 
+from secondlook.llm.prompts import get_prompt
+
 # Gene symbols are upper-case alphanumerics (HGNC style: EGFR, TP53, ERBB2,
 # ETV6). Variant tokens are either protein-level shorthand (T790M, V600E) or
 # a named class CIViC uses (Fusion, Amplification, Overexpression).
@@ -186,53 +188,31 @@ def _citation_guard(turn: Turn) -> None:
     that fact rather than to answer anyway.
     """
     if turn.sources:
-        turn.system_prompt += (
-            "\n\nCITATION GUARD: cite a retrieved source for every clinical claim. "
-            "If a claim is not supported by the retrieved context, mark it UNSOURCED."
-        )
+        turn.system_prompt += get_prompt("chat.plugin.citation_guard.with_sources").text
         turn.notes.append("citation-guard active with retrieved context present")
     else:
-        turn.system_prompt += (
-            "\n\nCITATION GUARD: nothing was retrieved for this turn. Open the reply "
-            "by stating that no sources were available, and do not assert clinical "
-            "facts as though they were sourced."
-        )
+        turn.system_prompt += get_prompt("chat.plugin.citation_guard.without_sources").text
         turn.notes.append("citation-guard active with NO retrieved context -- reply must say so")
 
 
 def _evidence_grader(turn: Turn) -> None:
-    turn.system_prompt += (
-        "\n\nEVIDENCE GRADING: label each cited item with its CIViC evidence level "
-        "(A validated, B clinical, C case study, D preclinical, E inferential) and "
-        "never present a level C-E item with the confidence of a level A item."
-    )
+    turn.system_prompt += get_prompt("chat.plugin.evidence_grader").text
     turn.notes.append("evidence-grader added CIViC level rubric to the system prompt")
 
 
 def _mode_explore(turn: Turn) -> None:
     turn.max_sources = 12
-    turn.system_prompt += (
-        "\n\nMODE explore: breadth over certainty. Surface adjacent findings and "
-        "name open questions."
-    )
+    turn.system_prompt += get_prompt("chat.plugin.mode.explore").text
 
 
 def _mode_strict(turn: Turn) -> None:
     turn.max_sources = 4
-    turn.system_prompt += (
-        "\n\nMODE strict-evidence: only level A/B evidence. Prefer saying the "
-        "evidence is insufficient over extrapolating."
-    )
+    turn.system_prompt += get_prompt("chat.plugin.mode.strict_evidence").text
 
 
 def _mode_tumor_board(turn: Turn) -> None:
     turn.max_sources = 8
-    turn.system_prompt += (
-        "\n\nMODE tumor-board: structure the reply for a multidisciplinary board -- "
-        "what is established, what is contested, what to decide next. This mode is "
-        "presentational only; it is NOT the formal Board Session Orchestrator "
-        "designed in issue #78 and must not be described as clinically governed."
-    )
+    turn.system_prompt += get_prompt("chat.plugin.mode.tumor_board").text
 
 
 ATTACHMENTS: tuple[Attachment, ...] = (
@@ -282,6 +262,8 @@ ATTACHMENTS: tuple[Attachment, ...] = (
 
 _BY_ID = {a.id: a for a in ATTACHMENTS}
 
+POST_RETRIEVAL_ATTACHMENTS: frozenset[str] = frozenset({"citation-guard"})
+
 
 def list_attachments() -> list[Attachment]:
     return list(ATTACHMENTS)
@@ -303,7 +285,19 @@ def apply_attachments(turn: Turn, attachment_ids: list[str]) -> Turn:
     happened to click checkboxes in would make the same configuration
     behave differently between two sessions.
     """
-    attached = [a for a in ATTACHMENTS if a.id in set(attachment_ids)]
+    requested = set(attachment_ids)
+    attached = [
+        a for a in ATTACHMENTS if a.id in requested and a.id not in POST_RETRIEVAL_ATTACHMENTS
+    ]
+    for attachment in attached:
+        attachment.apply(turn)
+    return turn
+
+
+def apply_post_retrieval_attachments(turn: Turn, attachment_ids: list[str]) -> Turn:
+    """Run attachment hooks that must see final `turn.sources` (e.g. citation-guard)."""
+    requested = set(attachment_ids)
+    attached = [a for a in ATTACHMENTS if a.id in requested and a.id in POST_RETRIEVAL_ATTACHMENTS]
     for attachment in attached:
         attachment.apply(turn)
     return turn
@@ -312,8 +306,10 @@ def apply_attachments(turn: Turn, attachment_ids: list[str]) -> Turn:
 __all__ = [
     "ATTACHMENTS",
     "Attachment",
+    "POST_RETRIEVAL_ATTACHMENTS",
     "Turn",
     "apply_attachments",
+    "apply_post_retrieval_attachments",
     "get_attachment",
     "list_attachments",
     "unknown_ids",

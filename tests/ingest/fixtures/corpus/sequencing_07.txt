@@ -1,0 +1,8 @@
+Rajiv Gandhi Cancer Institute — MOLECULAR ONCOLOGY / NGS REPORT
+Name: Deepa Reddy  MRN: MRN24604  Sample ID: SMP-9694
+Panel: Solid Tumor NGS
+TP53 c.818G>A (p.Arg273His) — VAF 42%
+PIK3CA c.1624G>A (p.Glu542Lys) — VAF 38%
+TMB: 8.2 mut/Mb
+Report date: 12/03/2024
+Portal: https://portal.example.invalid/reports/MRN24604

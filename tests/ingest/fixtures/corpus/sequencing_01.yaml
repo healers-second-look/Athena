@@ -1,0 +1,48 @@
+id: sequencing_01
+document_type: sequencing
+reference_date: '2024-06-15'
+planted_identifiers:
+- value: Priya Sharma
+  category: NAME
+- value: UHD635979
+  category: ID
+- value: MRN57784
+  category: ID
+- value: +91 8434502606
+  category: PHONE
+- value: 28/03/1972
+  category: DOB
+- value: A. Kumar
+  category: CLINICIAN
+gold_events:
+- event_type: ALTERATION_OBSERVED
+  fields:
+    gene:
+      acceptable:
+      - TP53
+    variant:
+      acceptable:
+      - p.Arg273His
+      - Arg273His
+      - R273H
+- event_type: ALTERATION_OBSERVED
+  fields:
+    gene:
+      acceptable:
+      - PIK3CA
+    variant:
+      acceptable:
+      - p.Glu542Lys
+      - Glu542Lys
+      - E542K
+      - p.E542K
+- event_type: BIOMARKER_MEASURED
+  fields:
+    name:
+      acceptable:
+      - TMB
+    value:
+      acceptable:
+      - 8.2
+      - 8.2 mut/Mb
+      - '8.2'

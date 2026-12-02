@@ -14,6 +14,13 @@ export default function CurrentStatePanel({ state = {}, cancerType, stage, ageYe
     .join(', ')
   const assessments = state.assessments || []
   const latest = assessments.length ? assessments[assessments.length - 1].status : null
+  const perf = state.performance_status
+  const labs = (state.labs || [])
+    .map((l) => `${l.analyte} ${l.value}${l.flag ? ` (${l.flag})` : ''}`)
+    .join(', ')
+  const comorbidities = (state.comorbidities || [])
+    .map((c) => `${c.condition}${c.status ? ` (${c.status})` : ''}`)
+    .join(', ')
 
   return (
     <div className="panel">
@@ -25,6 +32,9 @@ export default function CurrentStatePanel({ state = {}, cancerType, stage, ageYe
         <dt>Biomarkers</dt><dd>{biomarkers || 'none recorded'}</dd>
         <dt>Treatments</dt><dd>{treatments || 'none recorded'}</dd>
         <dt>Latest assessment</dt><dd>{latest || 'never assessed'}</dd>
+        <dt>Performance status</dt><dd>{perf ? `${perf.scale} ${perf.value}` : 'none recorded'}</dd>
+        <dt>Labs</dt><dd>{labs || 'none recorded'}</dd>
+        <dt>Comorbidities</dt><dd>{comorbidities || 'none recorded'}</dd>
       </dl>
     </div>
   )

@@ -1,0 +1,47 @@
+generic:
+  schema: generic
+  vendor_id: generic
+
+vendors:
+  syntheticsoma:
+    schema: path_map
+    vendor_id: syntheticsoma
+    root: report
+    mappings:
+      variants:
+        path: somaticVariants
+        fields:
+          gene: geneSymbol
+          protein_change: proteinHgvs
+          coding_change: cdnaHgvs
+          vaf: alleleFraction
+          variant_type: variantClass
+      biomarkers:
+        path: immunochemistry
+        fields:
+          name: marker
+          value: result
+          unit: unit
+      tmb: tumorMutationalBurden.value
+      tmb_unit: tumorMutationalBurden.unit
+      msi: microsatelliteStatus
+
+  genomewave:
+    schema: path_map
+    vendor_id: genomewave
+    root: ""
+    mappings:
+      variants:
+        path: molecularResults.variants[]
+        fields:
+          gene: gene
+          protein_change: hgvsProtein
+          vaf: vafPercent
+          variant_type: type
+      biomarkers:
+        path: molecularResults.biomarkers[]
+        fields:
+          name: analyte
+          value: measuredValue
+      tmb: molecularResults.tmbScore
+      msi: molecularResults.msiCall

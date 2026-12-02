@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Athena</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Newsreader:opsz,wght@6..72,500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="launcher.css" />
+  </head>
+  <body>
+    <main class="shell" aria-labelledby="brand-title">
+      <div class="brand" id="brand" role="button" tabindex="0" aria-label="Athena — hold to change server">
+        <div class="mark" aria-hidden="true"></div>
+        <h1 id="brand-title">Athena</h1>
+        <p class="tagline">Doctor workspace</p>
+      </div>
+
+      <form id="connect-form" class="card" novalidate>
+        <label for="server">Server address</label>
+        <input
+          id="server"
+          name="server"
+          type="url"
+          inputmode="url"
+          autocomplete="off"
+          spellcheck="false"
+          placeholder="http://localhost:8000"
+          required
+        />
+        <p class="hint">
+          The address of your hospital's Athena server, for example
+          <code>http://192.168.1.20:8000</code>. Your IT team can give it to you.
+          Long-press the Athena name to change it later.
+        </p>
+        <button type="submit" id="connect-btn">Connect</button>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+      </form>
+    </main>
+    <script src="launcher.js"></script>
+  </body>
+</html>

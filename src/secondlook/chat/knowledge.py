@@ -12,9 +12,16 @@ import os
 import re
 from dataclasses import dataclass
 
+from secondlook.tier1.normalize import normalize_gene, protein_variant_forms
+
 logger = logging.getLogger(__name__)
 
 GRAPH_NAME = os.environ.get("FALKORDB_GRAPH_NAME", "secondlook_tier1")
+
+
+def _retrieval_v2_enabled() -> bool:
+    return os.environ.get("ATHENA_RETRIEVAL_V2", "").strip().lower() in {"1", "true", "yes"}
+
 
 # Named Cypher queries
 _COUNT_BY_LABEL = "MATCH (n) RETURN labels(n)[0] AS label, count(*) AS n ORDER BY n DESC"
@@ -49,28 +56,33 @@ LIMIT $limit
 _EVIDENCE_BY_ENTITIES = """
 MATCH (g:Gene)-[:HAS_VARIANT]->(v:Variant)
 WHERE (size($genes) > 0 AND g.symbol IN $genes)
-   OR (size($genes) = 0 AND coalesce(v.hgvs_p, v.name) IN $variants)
-OPTIONAL MATCH (e:EvidenceItem)-[:SUPPORTS]->(v)
+   OR (size($genes) = 0 AND (
+        v.name IN $variants
+        OR v.hgvs_p IN $variants
+        // CIViC stores hgvs_p with its transcript ("NP_000537.3:p.Arg273His"),
+        // so also compare the protein part on its own.
+        OR (v.hgvs_p IS NOT NULL AND split(v.hgvs_p, ':')[1] IN $variants)))
+MATCH (e:EvidenceItem)-[:SUPPORTS]->(v)
+WHERE e.citation_url IS NOT NULL
 OPTIONAL MATCH (v)-[:PREDICTS_RESPONSE_TO]->(d:Drug)
 OPTIONAL MATCH (v)-[:OBSERVED_IN]->(dis:Disease)
-WHERE e.citation_url IS NOT NULL
 RETURN g.symbol AS gene, coalesce(v.hgvs_p, v.name) AS variant, d.name AS drug,
        dis.name AS disease, e.evidence_level AS level, e.summary AS summary,
        e.citation_url AS citation_url, e.civic_id AS civic_id
-ORDER BY e.evidence_level ASC
+ORDER BY CASE WHEN e.evidence_level IS NULL THEN 1 ELSE 0 END, e.evidence_level ASC
 LIMIT $limit
 """
 
 _EVIDENCE_FOR_CONTEXT = """
 MATCH (g:Gene {symbol: $symbol})-[:HAS_VARIANT]->(v:Variant)
-OPTIONAL MATCH (e:EvidenceItem)-[:SUPPORTS]->(v)
+MATCH (e:EvidenceItem)-[:SUPPORTS]->(v)
+WHERE e.citation_url IS NOT NULL
 OPTIONAL MATCH (v)-[:PREDICTS_RESPONSE_TO]->(d:Drug)
 OPTIONAL MATCH (v)-[:OBSERVED_IN]->(dis:Disease)
-WHERE e.citation_url IS NOT NULL
 RETURN g.symbol AS gene, coalesce(v.hgvs_p, v.name) AS variant, d.name AS drug,
        dis.name AS disease, e.evidence_level AS level, e.summary AS summary,
        e.citation_url AS citation_url, e.civic_id AS civic_id
-ORDER BY e.evidence_level ASC
+ORDER BY CASE WHEN e.evidence_level IS NULL THEN 1 ELSE 0 END, e.evidence_level ASC
 LIMIT $limit
 """
 
@@ -270,6 +282,101 @@ RETURN a, r, b LIMIT $limit
     }
 
 
+def _evidence_to_turn_source(item, index: int) -> dict | None:
+    from secondlook.retrieval.types import Evidence
+
+    if not isinstance(item, Evidence):
+        return None
+    if item.kind not in {"evidence_item", "publication"}:
+        return None
+    if not item.citation_url and item.kind == "evidence_item":
+        return None
+
+    pmid_match = re.search(r"pubmed/(\d+)", item.citation_url or "")
+    if pmid_match:
+        pmid = pmid_match.group(1)
+    elif item.source_id.startswith("pmid:"):
+        pmid = item.source_id.split(":", 1)[1]
+    elif item.source_id.startswith("civic:"):
+        pmid = item.source_id.split(":", 1)[1]
+    else:
+        pmid = str(index)
+
+    civic_id = None
+    if item.source_id.startswith("civic:"):
+        civic_id = item.source_id.split(":", 1)[1]
+
+    return {
+        "id": item.source_id if civic_id is None else f"civic:{civic_id}",
+        "source_id": item.source_id,
+        "citation_index": index,
+        "title": item.title,
+        "gene": item.gene,
+        "variant": item.variant,
+        "drug": item.drug,
+        "disease": item.disease,
+        "evidence_level": item.evidence_level,
+        "summary": item.text or "No summary available.",
+        "citation_url": item.citation_url or "http://civicdb.org",
+        "pmid": pmid,
+    }
+
+
+def _retrieve_evidence_v2(
+    entities: dict[str, list[str]],
+    context_id: str | None,
+    *,
+    limit: int,
+    graph,
+) -> list[dict]:
+    from secondlook.retrieval import RetrievalQuery, retrieve
+
+    raw_genes = list(entities.get("genes", []))
+    raw_variants = list(entities.get("variants", []))
+
+    gene_set: list[str] = []
+    seen_genes: set[str] = set()
+    for symbol in raw_genes:
+        for candidate in (symbol, normalize_gene(symbol)):
+            if candidate not in seen_genes:
+                seen_genes.add(candidate)
+                gene_set.append(candidate)
+
+    variant_set: list[str] = []
+    seen_variants: set[str] = set()
+    for token in raw_variants:
+        for form in protein_variant_forms(token):
+            if form not in seen_variants:
+                seen_variants.add(form)
+                variant_set.append(form)
+
+    if not gene_set and not variant_set and context_id and context_id.startswith("gene:"):
+        gene_set = [context_id.split(":", 1)[1]]
+
+    if not gene_set and not variant_set:
+        return []
+
+    result = retrieve(
+        RetrievalQuery(
+            genes=tuple(gene_set),
+            variants=tuple(variant_set),
+            k=limit,
+            include_trials=False,
+        ),
+        graph=_graph(graph),
+    )
+    sources: list[dict] = []
+    index = 0
+    for item in result.evidence:
+        mapped = _evidence_to_turn_source(item, index + 1)
+        if mapped is None:
+            continue
+        index += 1
+        mapped["citation_index"] = index
+        sources.append(mapped)
+    return sources
+
+
 def retrieve_evidence_for_turn(
     entities: dict[str, list[str]],
     context_id: str | None = None,
@@ -281,11 +388,41 @@ def retrieve_evidence_for_turn(
 
     Returns a list of evidence dicts ready for `turn.sources` and prompt assembly.
     """
+    if _retrieval_v2_enabled():
+        try:
+            return _retrieve_evidence_v2(
+                entities,
+                context_id,
+                limit=limit,
+                graph=graph,
+            )
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Evidence retrieval (v2) failed: %s", exc)
+            return []
+
     sources: list[dict] = []
     try:
         handle = _graph(graph)
-        genes = entities.get("genes", [])
-        variants = entities.get("variants", [])
+        raw_genes = entities.get("genes", [])
+        raw_variants = entities.get("variants", [])
+
+        gene_set: list[str] = []
+        seen_genes: set[str] = set()
+        for symbol in raw_genes:
+            for candidate in (symbol, normalize_gene(symbol)):
+                if candidate not in seen_genes:
+                    seen_genes.add(candidate)
+                    gene_set.append(candidate)
+        genes = gene_set
+
+        variant_set: list[str] = []
+        seen_variants: set[str] = set()
+        for token in raw_variants:
+            for form in protein_variant_forms(token):
+                if form not in seen_variants:
+                    seen_variants.add(form)
+                    variant_set.append(form)
+        variants = variant_set
 
         rows = []
         if genes or variants:
@@ -301,6 +438,8 @@ def retrieve_evidence_for_turn(
 
         for i, row in enumerate(rows, start=1):
             gene, variant, drug, disease, level, summary, citation_url, civic_id = row
+            if not citation_url:
+                continue
             pmid_match = re.search(r"pubmed/(\d+)", citation_url or "")
             pmid = pmid_match.group(1) if pmid_match else str(civic_id or i)
 
@@ -321,7 +460,7 @@ def retrieve_evidence_for_turn(
                     "variant": variant,
                     "drug": drug,
                     "disease": disease,
-                    "evidence_level": level or "B",
+                    "evidence_level": level,
                     "summary": summary or "No summary available.",
                     "citation_url": citation_url or "http://civicdb.org",
                     "pmid": pmid,

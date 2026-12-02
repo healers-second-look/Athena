@@ -1,0 +1,63 @@
+id: pathology_12
+document_type: pathology
+reference_date: '2024-06-15'
+planted_identifiers:
+- value: Rahul Nair
+  category: NAME
+- value: UHD816208
+  category: ID
+- value: MRN16636
+  category: ID
+- value: +91 7780855081
+  category: PHONE
+- value: 25/06/1986
+  category: DOB
+- value: A. Kumar
+  category: CLINICIAN
+gold_events:
+- event_type: BIOMARKER_MEASURED
+  fields:
+    name:
+      acceptable:
+      - ER
+      - Estrogen receptor
+    value:
+      acceptable:
+      - Positive (90%)
+      - Positive
+      - 90%
+      - 90
+- event_type: BIOMARKER_MEASURED
+  fields:
+    name:
+      acceptable:
+      - PR
+      - Progesterone receptor
+    value:
+      acceptable:
+      - Positive (70%)
+      - Positive
+      - 70%
+      - 70
+- event_type: BIOMARKER_MEASURED
+  fields:
+    name:
+      acceptable:
+      - HER2
+      - HER-2
+    value:
+      acceptable:
+      - 1+
+      - 1 +
+      - 1
+- event_type: BIOMARKER_MEASURED
+  fields:
+    name:
+      acceptable:
+      - Ki-67
+      - Ki67
+    value:
+      acceptable:
+      - 30
+      - 30%
+      - '30'

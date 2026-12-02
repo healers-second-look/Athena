@@ -1,0 +1,26 @@
+id: pathology_05
+reference_date: '2024-06-15'
+planted_identifiers:
+- value: Ananya Iyer
+  category: NAME
+- value: UHD139458
+  category: ID
+- value: MRN66509
+  category: ID
+- value: +91 9822874501
+  category: PHONE
+- value: 12/04/1977
+  category: DOB
+- value: A. Kumar
+  category: CLINICIAN
+- value: 6332 3088 6796
+  category: AADHAAR
+- value: HFVXA1312Q
+  category: PAN
+- value: patient46@example.invalid
+  category: EMAIL
+clinical_strings:
+- HER2
+- 'Ki-67 proliferative index: 30%'
+- Nottingham grade 2
+- Invasive ductal carcinoma

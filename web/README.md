@@ -78,8 +78,9 @@ render in full, on both halves, with no truncation and no tooltip.
 ## Tests
 
 ```bash
-cd web && npm test        # 22 component tests (vitest + jsdom)
-pytest tests/web          # 37 tests for the server-rendered half
+cd web && npm test        # vitest + jsdom (workspace high-stakes rules, redirects, budget gate)
+cd web && npm run test:all  # vitest + vite build + scripts/check-budget.mjs
+pytest tests/web          # server-rendered half
 ```
 
 Both halves assert the same §9.2 rule by the strongest means each language

@@ -1,0 +1,7 @@
+AIIMS New Delhi — MOLECULAR ONCOLOGY / NGS REPORT
+Name: Priya Sharma  MRN: MRN57784  Sample ID: SMP-8210
+Panel: Solid Tumor NGS
+TP53 c.818G>A (p.Arg273His) — VAF 42%
+PIK3CA c.1624G>A (p.Glu542Lys) — VAF 38%
+TMB: 8.2 mut/Mb
+Report date: 12/03/2024

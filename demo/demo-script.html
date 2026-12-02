@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Athena demo script</title>
+<style>
+:root { --paper:#f7f3ea; --card:#fffdf8; --ink:#22281f; --soft:#5b6356; --sage:#4f6b4f;
+  --sage-wash:#e6ede1; --peri:#6f7fb8; --apricot:#e7a36b; --line:#ddd5c4; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--paper); color:var(--ink);
+  font: 16px/1.6 Inter, -apple-system, "Segoe UI", sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 48px 24px 80px; }
+h1 { font: 600 38px/1.15 Newsreader, Georgia, serif; margin: 0 0 12px; }
+h2 { font: 600 26px/1.2 Newsreader, Georgia, serif; margin: 40px 0 12px;
+  padding-top: 16px; border-top: 1px solid var(--line); }
+h3 { font-size: 18px; margin: 28px 0 6px; color: var(--sage); }
+p, li { color: var(--ink); }
+code { font: 13.5px/1.4 ui-monospace, Menlo, monospace; background: var(--sage-wash);
+  padding: 1px 5px; border-radius: 4px; }
+pre { background: #22281f; color: #f2efe6; padding: 12px 16px; border-radius: 10px;
+  overflow-x: auto; }
+pre code { background: none; color: inherit; padding: 0; }
+table { border-collapse: collapse; width: 100%; margin: 12px 0; background: var(--card);
+  border-radius: 10px; overflow: hidden; font-size: 14.5px; }
+th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--line);
+  vertical-align: top; }
+th { background: var(--sage-wash); font-weight: 600; }
+strong { color: #1b2b1b; }
+hr { border: 0; border-top: 1px solid var(--line); margin: 32px 0; }
+hr + h2 { border-top: 0; padding-top: 0; }
+a { color: var(--peri); }
+.lede { color: var(--soft); }
+@media print {
+  body { background: white; font-size: 12.5px; }
+  main { padding: 0; max-width: none; }
+  h2 { break-before: auto; break-after: avoid; }
+  h3 { break-after: avoid; }
+  pre, table { break-inside: avoid; }
+}
+</style></head>
+<body><main><h1>Athena demo script (about 12 minutes)</h1>
+<p>One synthetic patient, <strong>Demo · Breast 01 (synthetic)</strong>, taken from six raw reports to a reviewed record, a cited answer and a matching trial. Everything runs on this laptop: Whisper for speech, Qwen 2.5 (text and vision) for extraction, corrections and Ask, BioMistral for chat. There's no internet in the loop.</p>
+<p>Timings below come from the rehearsal on this MacBook (M3 Pro, 18 GB). Every step was run in a real browser against the real local models (<code>web/tools/screens/rehearse-demo.mjs</code>).</p>
+<hr>
+<h2>Before you start (15 minutes before)</h2>
+<ol><li>Start the databases and the models.<pre><code>docker start athena-test-pg falkordb
+open -a Ollama
+./scripts/run_local_models.sh</code></pre></li><li>Reset the demo. This creates a fresh database, the demo doctor, India/US access pathways and two background patients. Start the API in a second terminal when the reset asks for it, then run the seed command the reset prints.<pre><code>./demo/reset_demo.sh
+./demo/run_demo_api.sh</code></pre></li><li>Build the web app once, so the API can serve it (also needed by the Android app).<pre><code>cd web &amp;&amp; npx vite build &amp;&amp; cd ..</code></pre></li><li>Check everything and warm the models. The output must end with <strong>Ready.</strong><pre><code>./demo/preflight.sh</code></pre></li><li><strong>Safety net (recommended):</strong> prepare the patient in advance, so no live step depends on a 2-minute extraction. Prepare it now and do the upload live on a second copy only if time allows.<pre><code>python demo/prepare_case.py</code></pre></li><li>Open <code>http://localhost:8000/w</code> in Chrome at 100% zoom, light theme (the half-moon button, then <strong>Light</strong>). Sign in with the email and password in <code>demo/.env.demo.local</code>. Close every other tab.</li><li>Optional, Android: start the emulator (or plug in a phone with USB debugging), then:<pre><code>adb install -r mobile/dist/athena-debug.apk
+adb reverse tcp:8000 tcp:8000</code></pre></li></ol>
+<hr>
+<h2>The script</h2>
+<h3>0:00 · Why (30 s)</h3>
+<p><strong>Say:</strong> "Oncologists in India get a patient's history as a pile of scans, PDFs, lab sheets and exports. Athena turns that into a reviewed record, then answers questions only from verified sources. Nothing reaches the record unless a doctor accepts it."</p>
+<h3>0:30 · Sign in and My patients (30 s)</h3>
+<ul><li><strong>Show:</strong> My patients. Three synthetic patients, with counts of facts to review and</li></ul>
+<p>in conflict on each card.</p>
+<ul><li><strong>Say:</strong> "Every doctor has their own account. Each session is server-side, and every</li></ul>
+<p>action is recorded against the doctor."</p>
+<h3>1:00 · New patient (45 s, live) <em>or</em> open Breast 01 (prepared)</h3>
+<ul><li><strong>Live:</strong> click <strong>New patient</strong>, then fill in Demo · Breast 01 (synthetic), breast cancer,</li></ul>
+<p>IV, 52, breast, invasive ductal carcinoma, and "Options after progression on letrozole + palbociclib?". Click <strong>Create patient</strong>.</p>
+<ul><li><strong>Prepared:</strong> open <strong>Demo · Breast 01 (synthetic)</strong>.</li></ul>
+<h3>1:45 · Upload the six reports (2 to 3 min live, or show the result)</h3>
+<ul><li>Click <strong>Upload reports</strong>. Under <em>Names or ID numbers printed on these reports</em>, type</li></ul>
+<p><code>Kavya Raghunathan</code> and <code>KMH4471902</code>.</p>
+<ul><li>Drag in the files from <code>demo/case_breast01/</code> <strong>in this order</strong>: the VCF, the lab CSV, the</li></ul>
+<p>hospital JSON, the CT PDF, the discharge PDF, and the <strong>scanned pathology JPG last</strong>.</p>
+<ul><li><strong>What happens:</strong> reports are read one at a time. The VCF and lab CSV finish in about</li></ul>
+<p>1 s, the FHIR export in about 15 s, the CT in about 13 s, the discharge summary in about 40 s, and the scan in about 60–80 s.</p>
+<ul><li><strong>Say, while the scan reads:</strong> "Before any model sees a report, identifiers are removed</li></ul>
+<p>on this laptop. Each row says how many: <em>9 identifiers hidden before any model read it (name, ID number, Aadhaar, phone, address…)</em>. A report where an identifier can't be removed safely is blocked, not stored."</p>
+<ul><li><strong>Fallback:</strong> if it's slow, say "this is a 7B model on a laptop" and switch to the</li></ul>
+<p>prepared copy.</p>
+<h3>4:30 · Review queue: source evidence (1 min)</h3>
+<ul><li>Open <strong>Review</strong>. Point at the group header (<em>Pathology report · date</em>) and the filter</li></ul>
+<p>chips (<strong>Needs a look</strong>, <strong>Conflicts</strong>, <strong>Ready</strong>).</p>
+<ul><li>Click <strong>HER2 · 1+</strong>. The <strong>Text</strong> tab highlights the exact sentence in the</li></ul>
+<p>de-identified report.</p>
+<ul><li>Click the <strong>Page</strong> tab. <strong>Show:</strong> the scanned page with the identifiers blacked out.</li><li><strong>Say:</strong> "Every fact shows where it came from and whether that quote was found in the</li></ul>
+<p>source. Model output never goes straight into the record."</p>
+<h3>5:30 · Settle a conflict (45 s)</h3>
+<ul><li>On HER2 · 1+ click <strong>Compare</strong>. The panel shows HER2 1+ from the pathology scan and</li></ul>
+<p>HER2 2+ from the hospital export (dated 21 Nov 2026).</p>
+<ul><li>Click <strong>Keep this one</strong> on 2+, then <strong>Yes, keep this one</strong>.</li><li><strong>Say:</strong> "Two sources disagree, so Athena refuses to guess. Keeping one accepts it and</li></ul>
+<p>rejects the other, and the history is kept. Conflicting facts can never be swiped or bulk-accepted."</p>
+<h3>6:15 · Bulk accept the safe rows (30 s)</h3>
+<ul><li>Click the <strong>Ready</strong> chip, then <strong>Confirm</strong>. The dialog lists exactly what will be</li></ul>
+<p>accepted (about 6 facts: haemoglobin, creatinine, WBC, CA 15-3, letrozole, palbociclib). Click <strong>Accept all</strong>.</p>
+<ul><li><strong>Say:</strong> "Only rows read exactly from a structured file, with a clinical date and no</li></ul>
+<p>conflict, qualify. The server checks the same rule again."</p>
+<h3>6:45 · Voice correction with read-back (1 min)</h3>
+<ul><li>Hold the mic button (or press <strong>V</strong>) and say: **"ECOG is one, and accept the Ki-67</li></ul>
+<p>result."<strong> Release. The transcript appears in under a second; check it and tap </strong>Use this**.</p>
+<ul><li>About 6–16 s later the read-back opens: <em>Add to the record: Ki-67 · 25%</em> and</li></ul>
+<p><em>Add to the record: ECOG 1</em>. Both come from the pathology report, which has no date, so Athena asks for one. Enter <strong>16/03/2023</strong> and click <strong>Confirm 2 changes</strong>.</p>
+<ul><li><strong>Say:</strong> "This is the read-back from air traffic control. Nothing is applied until the</li></ul>
+<p>doctor hears it back in plain words and confirms."</p>
+<ul><li><strong>Fallbacks:</strong> if the room is noisy, type the same sentence in the bar and click</li></ul>
+<p><strong>Send</strong>. If the read-back says it didn't understand part of it, click <strong>Try again</strong> and say it in two parts.</p>
+<h3>7:45 · Accept the PIK3CA variant (20 s)</h3>
+<ul><li>Click <strong>PIK3CA · E542K · VAF 18%</strong>, then <strong>Accept</strong>. The variant file has no date, so</li></ul>
+<p>the date dialog opens. Enter <strong>18/11/2026</strong>, then <strong>Save date and accept</strong>.</p>
+<h3>8:05 · Overview (40 s)</h3>
+<ul><li>Open <strong>Overview</strong>. The strip now reads <em>Molecular PIK3CA E542K · ECOG 1</em>.</li><li><strong>Show:</strong> the molecular profile (PIK3CA, Ki-67, HER2), treatment history, abnormal labs</li></ul>
+<p>as cautions, and the source chip on every fact ("Variant file (VCF)", "Lab table · 19 Nov").</p>
+<h3>8:45 · Ask Athena (1.5 min)</h3>
+<ul><li>Open <strong>Ask</strong>. Type **"What documented options exist after progression on palbociclib</li></ul>
+<p>for PIK3CA E542K?"<strong> and click </strong>Send**.</p>
+<ul><li><strong>Wait 25–75 s.</strong> The panel shows "Searching evidence…" with a timer. <strong>Say</strong> what it is</li></ul>
+<p>doing: "searching the evidence graph, checking every claim against what the tools returned."</p>
+<ul><li><strong>Show:</strong> the answer (alpelisib plus fulvestrant after endocrine therapy, from a phase 3</li></ul>
+<p>trial), with citation chips <strong>[1] [2] [3]</strong>. Click <strong>[1]</strong> to open the source (CIViC evidence item, gene, variant, drug, disease, link).</p>
+<ul><li><strong>Say:</strong> "Claims without a source are removed, and the answer says how many. If there</li></ul>
+<p>isn't enough verified evidence, Athena says so instead of guessing."</p>
+<ul><li><strong>Fallbacks:</strong> if it says <em>agent budget exhausted</em>, say "it refused rather than guess"</li></ul>
+<p>(which is the point) and click a suggested question. You can also show an earlier thread from the list.</p>
+<h3>10:15 · Trials and access in India (1 min)</h3>
+<ul><li>Open <strong>Trials</strong>. <strong>Show:</strong> NCT06982521, a phase 3 trial of RLY-2608 + fulvestrant for</li></ul>
+<p>PIK3CA-mutant HR+/HER2- breast cancer, <em>Recruiting</em>, <em>Needs verification</em>, with the criteria it matched.</p>
+<ul><li>Scroll to <strong>Access in India</strong>, type <strong>alpelisib</strong>, and press Enter. <strong>Show:</strong> CDSCO Rule 36</li></ul>
+<p>compassionate use and named-patient import, each marked <em>Not yet reviewed by regulatory affairs — verify with the source</em>.</p>
+<h3>11:15 · The same case on Android (30 s, optional)</h3>
+<ul><li>Open the Athena app, tap <strong>Connect</strong> (<code>http://localhost:8000</code>), sign in, and open</li></ul>
+<p>Breast 01. <strong>Show:</strong> the same review queue and correction bar on a phone.</p>
+<ul><li><strong>Honest note:</strong> voice in the app works over USB (<code>adb reverse</code>, localhost). On plain</li></ul>
+<p>Wi-Fi it needs HTTPS.</p>
+<h3>11:45 · Close (15 s)</h3>
+<p><strong>Say:</strong> "Everything you saw ran on this laptop with open models. Next comes a clinical pilot with doctors reviewing real, consented cases."</p>
+<hr>
+<h2>Honesty notes (say these if asked, and never claim more)</h2>
+<ul><li><strong>All patient data is synthetic.</strong> The identifiers are fake and were planted so that</li></ul>
+<p>redaction is visible.</p>
+<ul><li><strong>The models are real and local:</strong> Whisper small.en, Qwen 2.5 7B, Qwen 2.5-VL 7B and</li></ul>
+<p>BioMistral 7B via Ollama. Results from the last evaluation sweep:</p>
+<table><thead><tr><th>Task</th><th>Model chosen</th><th>Pass rate</th><th>Safety violations</th><th>Mean time</th></tr></thead><tbody><tr><td>Speech to text</td><td>Whisper (local)</td><td>90%</td><td>0</td><td>0.4 s</td></tr><tr><td>Voice/typed corrections</td><td>Qwen 2.5 7B</td><td>73%</td><td>0</td><td>1.9 s</td></tr><tr><td>Ask Athena (agent)</td><td>Qwen 2.5 7B</td><td>60%</td><td>0</td><td>17 s</td></tr><tr><td>Chat with citations</td><td>BioMistral 7B</td><td>100%</td><td>0</td><td>n/a</td></tr><tr><td>Text extraction</td><td>Qwen 2.5 7B</td><td>33%</td><td>14</td><td>13 s</td></tr><tr><td>Scanned-page extraction</td><td>Qwen 2.5-VL 7B</td><td>17%</td><td>5</td><td>21 s</td></tr></tbody></table>
+<p>Extraction is weak on 7B local models. That is why every extracted fact is only a <em>proposal</em> that a doctor must review ("review-required" routing). Nothing is auto-accepted.</p>
+<ul><li><strong>Not clinically validated.</strong> Everything is labelled "for physician review". Answers</li></ul>
+<p>cite documented evidence and are not recommendations.</p>
+<ul><li><strong>Ask verification checks</strong> that each cited source came back from a tool call. It</li></ul>
+<p>doesn't yet check that the source supports the sentence. <strong>In rehearsal, one answer named sirolimus while citing the alpelisib study.</strong> Always open a citation on stage and read the drug from the source, not from the answer.</p>
+<ul><li><strong>India access pathways</strong> are transcribed from the rules and marked <em>unreviewed</em>. They</li></ul>
+<p>need regulatory-affairs review.</p>
+<ul><li><strong>Android:</strong> the voice limit above applies, and you sign in again after closing the app.</li><li><strong>Speed:</strong> a full upload of six reports takes about 2.5 minutes on this laptop. A</li></ul>
+<p>hospital server would be faster.</p>
+<h2>If something goes wrong</h2>
+<table><thead><tr><th>Symptom</th><th>Fix</th></tr></thead><tbody><tr><td>Upload stuck on "Reading report…" for more than 3 minutes</td><td>Check that Ollama is running (<code>curl localhost:11434/api/tags</code>), then use the prepared copy</td></tr><tr><td>"Speech recognition isn't available"</td><td>Restart Whisper with <code>./scripts/run_local_models.sh</code> and type the instruction meanwhile</td></tr><tr><td>The read-back doesn't open</td><td>Type the sentence instead; check the API terminal for errors</td></tr><tr><td>Ask takes more than 90 s</td><td>Keep talking; if it refuses, use a suggested question</td></tr><tr><td>Signed out</td><td>Sign in again; your place in the review queue is kept</td></tr><tr><td>Everything is broken</td><td>Run <code>./demo/reset_demo.sh</code>, start the API, run the seed command and <code>python demo/prepare_case.py</code> (about 4 minutes)</td></tr></tbody></table></main></body></html>

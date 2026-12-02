@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 
-from secondlook.api.auth import require_api_key
 from secondlook.api.deps import get_existing_finding, get_store
+from secondlook.api.principal import Principal, get_principal
 from secondlook.api.responses import first_item
 from secondlook.api.schemas import RecordDecisionRequest
 from secondlook.case.store import CaseStore
@@ -19,6 +19,7 @@ router = APIRouter(prefix="/api/findings", tags=["findings"])
 def read_finding(
     finding=Depends(get_existing_finding),
     store: CaseStore = Depends(get_store),
+    _: Principal = Depends(get_principal),
 ) -> FindingDetail:
     return first_item(get_finding_detail(store, finding.id))
 
@@ -28,7 +29,7 @@ def record_decision(
     body: RecordDecisionRequest,
     finding=Depends(get_existing_finding),
     store: CaseStore = Depends(get_store),
-    _: None = Depends(require_api_key),
+    _: Principal = Depends(get_principal),
 ) -> DecisionView:
     decision = store.create_decision(
         finding.id,

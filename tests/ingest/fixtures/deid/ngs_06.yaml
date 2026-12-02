@@ -1,0 +1,21 @@
+id: ngs_06
+reference_date: '2024-06-15'
+planted_identifiers:
+- value: Sanjay Patel
+  category: NAME
+- value: UHD508052
+  category: ID
+- value: MRN29221
+  category: ID
+- value: +91 9165982934
+  category: PHONE
+- value: 27/02/1957
+  category: DOB
+- value: A. Kumar
+  category: CLINICIAN
+clinical_strings:
+- TP53
+- p.Arg273His
+- c.818G>A
+- PIK3CA
+- 'TMB: 8.2 mut/Mb'

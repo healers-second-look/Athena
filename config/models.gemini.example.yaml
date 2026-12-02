@@ -1,0 +1,38 @@
+# Gemini (Google AI) for the language models; Whisper stays local.
+#
+# This sends de-identified text and masked page images to Google. Use it for synthetic
+# or consented demo data only; the review-required routing's on-prem rule for patient
+# data does not apply to these profiles (they are marked on_prem: false).
+#
+#   set -a; . demo/.env.gemini.local; set +a      # GEMINI_API_KEY=... (git-ignored)
+#   export ATHENA_MODEL_PROFILES=config/models.gemini.example.yaml
+#   export ATHENA_MODEL_ROUTES=config/routes.gemini-demo.yaml
+
+profiles:
+  gemini-flash:
+    adapter: openai_compatible
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai
+    api_key_env: GEMINI_API_KEY
+    model: gemini-3.5-flash
+    timeout_s: 120
+    capabilities:
+      # Gemini 3 requires a thought_signature to be echoed back with native tool calls,
+      # which the OpenAI-compatible adapter does not carry. tools: false makes the agent
+      # use its prompted-JSON strategy instead.
+      tools: false
+      json_schema: false
+      vision: true
+      on_prem: false
+      context_window: 1000000
+    price_in_per_mtok: 0.3
+    price_out_per_mtok: 2.5
+
+  whisper-local:
+    kind: speech
+    adapter: openai_compatible
+    base_url: http://127.0.0.1:8178/v1
+    model: whisper-small.en
+    timeout_s: 120
+    capabilities:
+      on_prem: true
+    price_per_minute: 0

@@ -1,0 +1,9 @@
+Tata Memorial Hospital — ONCOLOGY CLINIC NOTE
+Patient Name: Ananya Iyer    UHID: UHD980364
+Chief complaint: Follow-up on carboplatin/paclitaxel
+Clinical history: ECOG performance status 1
+Assessment: Continued partial response on therapy
+Plan: Continue current regimen
+Aadhaar: 7022 1512 5314
+PAN: AHHKG5245P
+Email: patient17@example.invalid

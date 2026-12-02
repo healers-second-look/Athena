@@ -139,14 +139,14 @@ class OpenAICompatibleClient:
                     url,
                     json={"model": self.model, "messages": messages},
                     headers=headers,
-                    timeout=60.0,
+                    timeout=180.0,
                 )
             else:
                 response = httpx.post(
                     url,
                     json={"model": self.model, "messages": messages},
                     headers=headers,
-                    timeout=60.0,
+                    timeout=180.0,
                 )
             response.raise_for_status()
             return response
@@ -167,6 +167,12 @@ def get_llm_client() -> LLMClient | None:
     """
     if not llm_enabled():
         return None
+    profile_name = os.environ.get("ATHENA_LLM_PROFILE")
+    if profile_name:
+        from secondlook.llm.compat import LegacyClientAdapter
+        from secondlook.llm.registry import get_model
+
+        return LegacyClientAdapter(get_model(profile_name))
     provider = os.environ.get("ATHENA_LLM_PROVIDER") or DEFAULT_PROVIDER
     assert_valid(provider, LLM_PROVIDERS, "ATHENA_LLM_PROVIDER")
     if provider == "anthropic":

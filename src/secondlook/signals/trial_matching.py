@@ -35,12 +35,10 @@ being unknown.
 
 ## What this cannot yet decide
 
-`CaseState` (Subsystem C) records alterations, biomarkers, treatments and
-assessments. It has **no age, ECOG, or disease-stage field**, so predicates of
-those types cannot be evaluated from a case at all and always land in
-`unresolved`. Age and ECOG are looked up through the free-form `biomarkers` dict
-as a bridge, which works if an intake pipeline chooses to record them there;
-stage has no bridge.
+`CaseState` records alterations, biomarkers, treatments, assessments, structured
+`performance_status` (ECOG/KPS), and `labs`. Age is still bridged through the
+biomarkers dict when not on the case row. ECOG uses `performance_status` when
+present, otherwise the biomarker bridge. Disease stage has no bridge.
 
 This is a real gap between F and C, not a defect in either. It is surfaced by
 `unresolvable_predicate_types()` rather than hidden, so the size of it is
@@ -166,8 +164,15 @@ def _evaluate_age(predicate: Predicate, case) -> CriterionOutcome:
     return CriterionOutcome(predicate, "matched", f"Case age {age:.0f} is within range.")
 
 
+def _ecog_score(case) -> float | None:
+    perf = getattr(case, "performance_status", None)
+    if perf is not None and getattr(perf, "scale", None) == "ECOG":
+        return float(perf.value)
+    return _biomarker(case, _ECOG_KEYS)
+
+
 def _evaluate_ecog(predicate: Predicate, case) -> CriterionOutcome:
-    ecog = _biomarker(case, _ECOG_KEYS)
+    ecog = _ecog_score(case)
     if ecog is None:
         return CriterionOutcome(
             predicate,
@@ -234,9 +239,12 @@ def _evaluate_biomarker(predicate: Predicate, case) -> CriterionOutcome:
             "The criterion requires a biomarker that extraction could not name "
             "specifically. A human must read the criterion.",
         )
+    labs = getattr(case, "labs", {}) or {}
     haystack = " ".join(
         [
             *(str(name) for name in (getattr(case, "biomarkers", {}) or {})),
+            *(str(key) for key in labs),
+            *(str(getattr(entry, "analyte", entry)) for entry in labs.values()),
             *(f"{a.gene} {a.variant}" for a in getattr(case, "alterations", ()) or ()),
         ]
     )
@@ -280,7 +288,7 @@ def evaluate_predicate(predicate: Predicate, case) -> CriterionOutcome:
 #: Stamped onto every `computed` signal this matcher produces, so a verdict in
 #: the graph can be traced to the rules that produced it. Bump when a bucket
 #: boundary or a predicate evaluator changes, not for refactors.
-MATCHER_VERSION = "signals.trial_matching/1"
+MATCHER_VERSION = "signals.trial_matching/2"
 
 
 def match_trial(trial_id: str, predicates: list[Predicate], case) -> TrialMatchResult:

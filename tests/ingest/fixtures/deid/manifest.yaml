@@ -1,0 +1,426 @@
+version: 1
+count: 24
+documents:
+- id: pathology_00
+  planted:
+  - value: Arjun Mehta
+    category: NAME
+  - value: UHD248716
+    category: ID
+  - value: MRN42662
+    category: ID
+  - value: +91 6191526352
+    category: PHONE
+  - value: 08/03/1965
+    category: DOB
+  - value: A. Kumar
+    category: CLINICIAN
+  - value: 1626 8440 3866
+    category: AADHAAR
+  - value: QCUWP6397T
+    category: PAN
+  - value: patient80@example.invalid
+    category: EMAIL
+  - value: MRN42662
+    category: URL
+  clinical: &id001
+  - HER2
+  - 'Ki-67 proliferative index: 30%'
+  - Nottingham grade 2
+  - Invasive ductal carcinoma
+- id: ngs_01
+  planted:
+  - value: Priya Sharma
+    category: NAME
+  - value: UHD589765
+    category: ID
+  - value: MRN90377
+    category: ID
+  - value: +91 9129562422
+    category: PHONE
+  - value: 24/12/1962
+    category: DOB
+  - value: A. Kumar
+    category: CLINICIAN
+  clinical: &id002
+  - TP53
+  - p.Arg273His
+  - c.818G>A
+  - PIK3CA
+  - 'TMB: 8.2 mut/Mb'
+- id: lab_02
+  planted:
+  - value: Rahul Nair
+    category: NAME
+  - value: UHD289409
+    category: ID
+  - value: MRN37534
+    category: ID
+  - value: +91 9542803596
+    category: PHONE
+  - value: 28/04/1979
+    category: DOB
+  - value: A. Kumar
+    category: CLINICIAN
+  clinical: &id003
+  - 'CA 15-3: 28.4 U/mL'
+  - 'Hemoglobin: 11.2 g/dL'
+- id: imaging_03
+  planted:
+  - value: Kavita Desai
+    category: NAME
+  - value: UHD656421
+    category: ID
+  - value: MRN35537
+    category: ID
+  - value: +91 9715476403
+    category: PHONE
+  - value: 04/08/1960
+    category: DOB
+  - value: A. Kumar
+    category: CLINICIAN
+  clinical: &id004
+  - CECT Chest
+  - 8 mm RUL
+  - hepatic lesions
+- id: discharge_04
+  planted:
+  - value: Vikram Singh
+    category: NAME
+  - value: UHD549567
+    category: ID
+  - value: MRN19840
+    category: ID
+  - value: +91 9714219458
+    category: PHONE
+  - value: 16/06/1992
+    category: DOB
+  - value: A. Kumar
+    category: CLINICIAN
+  - value: 69 MG Road, Bengaluru, Karnataka 647787
+    category: ADDRESS
+  clinical: &id005
+  - Stage IIIA NSCLC
+  - pT2aN2M0
+  - adenocarcinoma
+- id: pathology_05
+  planted:
+  - value: Ananya Iyer
+    category: NAME
+  - value: UHD139458
+    category: ID
+  - value: MRN66509
+    category: ID
+  - value: +91 9822874501
+    category: PHONE
+  - value: 12/04/1977
+    category: DOB
+  - value: A. Kumar
+    category: CLINICIAN
+  - value: 6332 3088 6796
+    category: AADHAAR
+  - value: HFVXA1312Q
+    category: PAN
+  - value: patient46@example.invalid
+    category: EMAIL
+  clinical: *id001
+- id: ngs_06
+  planted:
+  - value: Sanjay Patel
+    category: NAME
+  - value: UHD508052
+    category: ID
+  - value: MRN29221
+    category: ID
+  - value: +91 9165982934
+    category: PHONE
+  - value: 27/02/1957
+    category: DOB
+  - value: A. Kumar
+    category: CLINICIAN
+  clinical: *id002
+- id: lab_07
+  planted:
+  - value: Deepa Reddy
+    category: NAME
+  - value: UHD504893
+    category: ID
+  - value: MRN71132
+    category: ID
+  - value: +91 6115193050
+    category: PHONE
+  - value: 04/09/1945
+    category: DOB
+  - value: A. Kumar
+    category: CLINICIAN
+  - value: MRN71132
+    category: URL
+  clinical: *id003
+- id: imaging_08
+  planted:
+  - value: Mohammed Farooq
+    category: NAME
+  - value: UHD972834
+    category: ID
+  - value: MRN58748
+    category: ID
+  - value: +91 6677776896
+    category: PHONE
+  - value: 19/06/1974
+    category: DOB
+  - value: A. Kumar
+    category: CLINICIAN
+  clinical: *id004
+- id: discharge_09
+  planted:
+  - value: Lakshmi Krishnan
+    category: NAME
+  - value: UHD919748
+    category: ID
+  - value: MRN15950
+    category: ID
+  - value: +91 7217954561
+    category: PHONE
+  - value: 06/07/1990
+    category: DOB
+  - value: A. Kumar
+    category: CLINICIAN
+  - value: 95 MG Road, Bengaluru, Karnataka 951930
+    category: ADDRESS
+  clinical: *id005
+- id: pathology_10
+  planted:
+  - value: Arjun Mehta
+    category: NAME
+  - value: UHD411658
+    category: ID
+  - value: MRN17626
+    category: ID
+  - value: +91 7449089820
+    category: PHONE
+  - value: 05/03/1967
+    category: DOB
+  - value: A. Kumar
+    category: CLINICIAN
+  - value: 4850 5455 9510
+    category: AADHAAR
+  - value: SPGED6557I
+    category: PAN
+  - value: patient86@example.invalid
+    category: EMAIL
+  clinical: *id001
+- id: ngs_11
+  planted:
+  - value: Priya Sharma
+    category: NAME
+  - value: UHD719742
+    category: ID
+  - value: MRN45018
+    category: ID
+  - value: +91 7832618030
+    category: PHONE
+  - value: 05/09/1985
+    category: DOB
+  - value: A. Kumar
+    category: CLINICIAN
+  clinical: *id002
+- id: lab_12
+  planted:
+  - value: Rahul Nair
+    category: NAME
+  - value: UHD955668
+    category: ID
+  - value: MRN68618
+    category: ID
+  - value: +91 6565864219
+    category: PHONE
+  - value: 28/07/1970
+    category: DOB
+  - value: A. Kumar
+    category: CLINICIAN
+  clinical: *id003
+- id: imaging_13
+  planted:
+  - value: Kavita Desai
+    category: NAME
+  - value: UHD625937
+    category: ID
+  - value: MRN53248
+    category: ID
+  - value: +91 7230366595
+    category: PHONE
+  - value: 07/12/1946
+    category: DOB
+  - value: A. Kumar
+    category: CLINICIAN
+  clinical: *id004
+- id: discharge_14
+  planted:
+  - value: Vikram Singh
+    category: NAME
+  - value: UHD235704
+    category: ID
+  - value: MRN26742
+    category: ID
+  - value: +91 7309850185
+    category: PHONE
+  - value: 27/10/1986
+    category: DOB
+  - value: A. Kumar
+    category: CLINICIAN
+  - value: 59 MG Road, Bengaluru, Karnataka 901751
+    category: ADDRESS
+  - value: MRN26742
+    category: URL
+  clinical: *id005
+- id: pathology_15
+  planted:
+  - value: Ananya Iyer
+    category: NAME
+  - value: UHD552910
+    category: ID
+  - value: MRN44758
+    category: ID
+  - value: +91 6606369033
+    category: PHONE
+  - value: 21/01/1968
+    category: DOB
+  - value: A. Kumar
+    category: CLINICIAN
+  - value: 1156 7784 4857
+    category: AADHAAR
+  - value: DUGZX2688T
+    category: PAN
+  - value: patient77@example.invalid
+    category: EMAIL
+  clinical: *id001
+- id: ngs_16
+  planted:
+  - value: Sanjay Patel
+    category: NAME
+  - value: UHD570628
+    category: ID
+  - value: MRN21578
+    category: ID
+  - value: +91 7710078810
+    category: PHONE
+  - value: 18/11/1973
+    category: DOB
+  - value: A. Kumar
+    category: CLINICIAN
+  clinical: *id002
+- id: lab_17
+  planted:
+  - value: Deepa Reddy
+    category: NAME
+  - value: UHD341941
+    category: ID
+  - value: MRN83100
+    category: ID
+  - value: +91 6175554589
+    category: PHONE
+  - value: 01/05/1960
+    category: DOB
+  - value: A. Kumar
+    category: CLINICIAN
+  clinical: *id003
+- id: imaging_18
+  planted:
+  - value: Mohammed Farooq
+    category: NAME
+  - value: UHD233744
+    category: ID
+  - value: MRN42378
+    category: ID
+  - value: +91 8988290880
+    category: PHONE
+  - value: 04/01/1975
+    category: DOB
+  - value: A. Kumar
+    category: CLINICIAN
+  clinical: *id004
+- id: discharge_19
+  planted:
+  - value: Lakshmi Krishnan
+    category: NAME
+  - value: UHD598150
+    category: ID
+  - value: MRN69366
+    category: ID
+  - value: +91 7872136184
+    category: PHONE
+  - value: 08/10/1974
+    category: DOB
+  - value: A. Kumar
+    category: CLINICIAN
+  - value: 16 MG Road, Bengaluru, Karnataka 214601
+    category: ADDRESS
+  clinical: *id005
+- id: pathology_20
+  planted:
+  - value: Arjun Mehta
+    category: NAME
+  - value: UHD291444
+    category: ID
+  - value: MRN54630
+    category: ID
+  - value: +91 7503522846
+    category: PHONE
+  - value: 24/07/1986
+    category: DOB
+  - value: A. Kumar
+    category: CLINICIAN
+  - value: 8980 9394 9176
+    category: AADHAAR
+  - value: DQMKV7293X
+    category: PAN
+  - value: patient70@example.invalid
+    category: EMAIL
+  clinical: *id001
+- id: ngs_21
+  planted:
+  - value: Priya Sharma
+    category: NAME
+  - value: UHD386422
+    category: ID
+  - value: MRN90260
+    category: ID
+  - value: +91 9804522105
+    category: PHONE
+  - value: 26/12/1971
+    category: DOB
+  - value: A. Kumar
+    category: CLINICIAN
+  - value: MRN90260
+    category: URL
+  clinical: *id002
+- id: lab_22
+  planted:
+  - value: Rahul Nair
+    category: NAME
+  - value: UHD463512
+    category: ID
+  - value: MRN98309
+    category: ID
+  - value: +91 7816934521
+    category: PHONE
+  - value: 13/08/1991
+    category: DOB
+  - value: A. Kumar
+    category: CLINICIAN
+  clinical: *id003
+- id: imaging_23
+  planted:
+  - value: Kavita Desai
+    category: NAME
+  - value: UHD306061
+    category: ID
+  - value: MRN31725
+    category: ID
+  - value: +91 9747435851
+    category: PHONE
+  - value: 27/01/1965
+    category: DOB
+  - value: A. Kumar
+    category: CLINICIAN
+  clinical: *id004

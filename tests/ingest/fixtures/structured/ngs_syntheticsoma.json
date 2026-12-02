@@ -1,0 +1,25 @@
+{
+  "vendor_id": "syntheticsoma",
+  "report": {
+    "somaticVariants": [
+      {
+        "geneSymbol": "PIK3CA",
+        "proteinHgvs": "p.Glu545Lys",
+        "alleleFraction": 0.31,
+        "variantClass": "SNV"
+      }
+    ],
+    "immunochemistry": [
+      {
+        "marker": "ER",
+        "result": "Positive",
+        "unit": ""
+      }
+    ],
+    "tumorMutationalBurden": {
+      "value": 12,
+      "unit": "mut/Mb"
+    },
+    "microsatelliteStatus": "MSS"
+  }
+}

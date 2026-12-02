@@ -1,0 +1,7 @@
+Kidwai Memorial Institute — MOLECULAR ONCOLOGY / NGS REPORT
+Name: Kavita Desai  MRN: MRN79659  Sample ID: SMP-8028
+Panel: Solid Tumor NGS
+TP53 c.818G>A (p.Arg273His) — VAF 42%
+PIK3CA c.1624G>A (p.Glu542Lys) — VAF 38%
+TMB: 8.2 mut/Mb
+Report date: 12/03/2024

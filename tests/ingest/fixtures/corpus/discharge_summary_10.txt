@@ -1,0 +1,10 @@
+Tata Memorial Hospital
+DISCHARGE SUMMARY
+Reg No: REG375865
+Patient Name: Arjun Mehta
+Primary Diagnosis: Stage IIIA NSCLC, adenocarcinoma
+TNM staging: pT2aN2M0
+Date of discharge: 01/11/2024
+Aadhaar: 5367 3414 9845
+PAN: XPDCF3300R
+Email: patient90@example.invalid

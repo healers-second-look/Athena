@@ -9,6 +9,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "budget": "node scripts/check-budget.mjs",
+    "check": "npm test && npm run build && npm run budget",
+    "test:all": "npm run check",
     "test": "vitest run",
     "test:watch": "vitest"
   },

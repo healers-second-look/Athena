@@ -18,6 +18,8 @@ reference_repos/
 # Third-party datasets. MdrDB in particular is licensed academic-use-only and
 # NON-TRANSFERABLE — it must never be committed or redistributed. See ISSUES.md.
 data/
+# ...but not front-end source folders that happen to be called data/.
+!web/src/workspace/data/
 MdrDB/
 *.tsv
 
@@ -28,6 +30,12 @@ validation/cache/
 
 # Local Claude Code worktrees -- never part of a change.
 .claude/
+
+# Capacitor Android shell (debug APK, build output, emulator screenshots).
+mobile/node_modules/
+mobile/dist/
+mobile/android/app/build/
+mobile/.screens/
 
 # Real secrets for docker-compose.yml (ATHENA_API_KEY, ANTHROPIC_API_KEY,
 # ...). .env.example is the checked-in template; this is never committed.

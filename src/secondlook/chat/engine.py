@@ -11,21 +11,23 @@
 
 from __future__ import annotations
 
+import logging
+import os
 import re
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field
 
+from secondlook.chat.case_context import CaseSnapshot, describe_case
 from secondlook.chat.knowledge import describe_context, retrieve_evidence_for_turn
 from secondlook.chat.models import CONTEXT_MARKER, DEFAULT_MODEL_ID, SOURCE_MARKER, build_client
-from secondlook.chat.plugins import Turn, apply_attachments
+from secondlook.chat.plugins import Turn, apply_attachments, apply_post_retrieval_attachments
+from secondlook.llm.prompts import get_prompt
 
-DEFAULT_SYSTEM = (
-    "You are Athena, a clinical evidence synthesis assistant. You ground "
-    "every claim in retrieved sources and cite them using bracketed indices "
-    "like [1], [2]. Never fabricate citations. When no source exists for a "
-    "claim, you state that explicitly."
-)
+logger = logging.getLogger(__name__)
+
+DEFAULT_SYSTEM = get_prompt("chat.system").text
 
 # Issue #124: DEFAULT_SYSTEM above is only an instruction. Issue #107's fix
 # (SOURCE_MARKER/CONTEXT_MARKER, `models._split_prompt`) makes it
@@ -85,9 +87,17 @@ class TurnResult:
     context_lines: list[str] = field(default_factory=list)
     sources: list[dict] = field(default_factory=list)
     sources_count: int = 0
+    agent_claims: list[dict] | None = None
+    agent_dropped: list[dict] | None = None
+    agent_refusal: str | None = None
+    agent_trace_id: str | None = None
 
     def as_dict(self) -> dict:
-        return asdict(self)
+        data = asdict(self)
+        for key in ("agent_claims", "agent_dropped", "agent_refusal", "agent_trace_id"):
+            if data.get(key) is None:
+                data.pop(key, None)
+        return data
 
 
 def build_prompt(
@@ -114,15 +124,31 @@ def build_prompt(
     return "\n".join(parts)
 
 
+def _agent_mode_enabled() -> bool:
+    return os.environ.get("ATHENA_CHAT_AGENT", "").strip().lower() in {"1", "true", "yes"}
+
+
+def _graph_for_agent():
+    try:
+        from secondlook.chat.knowledge import _graph
+
+        return _graph(None)
+    except Exception:  # noqa: BLE001
+        return None
+
+
 def run_turn(
     message: str,
     *,
     model_id: str = DEFAULT_MODEL_ID,
     attachment_ids: list[str] | None = None,
     context_id: str | None = None,
+    case_id: str | None = None,
+    case_state_loader: Callable[[str], CaseSnapshot | None] | None = None,
     system: str | None = None,
     sources_override: list[dict] | None = None,
     extra_context_lines: list[str] | None = None,
+    mode: str = "standard",
 ) -> TurnResult:
     """Execute one chat turn end-to-end (Phases 1-6).
 
@@ -147,6 +173,10 @@ def run_turn(
         kg_lines = describe_context(context_id)
         turn.context_lines.extend(kg_lines)
 
+    # Patient case facts -- CONTEXT, never sources (issue #107).
+    if case_id:
+        _attach_case_context(turn, case_id, case_state_loader)
+
     if extra_context_lines:
         turn.context_lines.extend(extra_context_lines)
 
@@ -161,22 +191,33 @@ def run_turn(
         )
     turn.sources = retrieved_sources
 
+    if attachment_ids:
+        apply_post_retrieval_attachments(turn, attachment_ids)
+    if turn.sources:
+        turn.notes.append(f"retrieval attached {len(turn.sources)} live source(s)")
+
+    if mode == "agent" and _agent_mode_enabled():
+        return _run_agent_turn(
+            turn,
+            model_id=model_id,
+            case_id=case_id,
+        )
+
     # Numbered citation lines for genuinely retrieved sources -- kept out of
     # turn.context_lines on purpose (issue #107): that list also holds
     # plugin annotations and KG-context facts, neither of which is evidence,
     # and a model counting "how many lines were in the prompt" as "how many
     # sources were retrieved" will confidently cite a plugin's own note.
+    def _level_label(src: dict) -> str:
+        level = src.get("evidence_level")
+        return f"Level {level}" if level else "Level unknown"
+
     source_lines = [
-        f"[{src['citation_index']}] (Level {src.get('evidence_level', 'B')}, "
+        f"[{src['citation_index']}] ({_level_label(src)}, "
         f"PMID {src.get('pmid', 'N/A')}) {src.get('title', '')}: "
         f"{src.get('summary', '')} [Ref: {src.get('citation_url', '')}]"
         for src in retrieved_sources
     ]
-
-    # Re-apply citation-guard if attached now that sources are loaded
-    if attachment_ids and "citation-guard" in attachment_ids:
-        if turn.sources:
-            turn.notes.append(f"retrieval attached {len(turn.sources)} live CIViC source(s)")
 
     # Build prompt and call model
     prompt = build_prompt(turn.message, turn.context_lines, source_lines)
@@ -210,6 +251,85 @@ def run_turn(
         sources=turn.sources,
         sources_count=len(turn.sources),
     )
+
+
+def _run_agent_turn(
+    turn: Turn,
+    *,
+    model_id: str,
+    case_id: str | None,
+) -> TurnResult:
+    from secondlook.agent.loop import build_agent_model, run_agent
+    from secondlook.agent.sources import agent_sources_to_chat
+    from secondlook.agent.tools import ToolContext
+
+    graph = _graph_for_agent()
+    ctx = ToolContext(graph=graph)
+    model = build_agent_model(model_id)
+    agent_result = run_agent(
+        turn.message,
+        model=model,
+        ctx=ctx,
+        case_id=case_id,
+    )
+    cited_ids: list[str] = []
+    for claim in agent_result.claims:
+        for sid in claim.source_ids:
+            if sid not in cited_ids:
+                cited_ids.append(sid)
+    sources = agent_sources_to_chat(
+        {k: v for k, v in agent_result.sources.items() if isinstance(v, dict)},
+        tuple(cited_ids),
+    )
+    agent_claims = [{"text": c.text, "source_ids": list(c.source_ids)} for c in agent_result.claims]
+    agent_dropped = [
+        {
+            "text": d.claim.text,
+            "source_ids": list(d.claim.source_ids),
+            "reason": d.reason,
+        }
+        for d in agent_result.dropped_claims
+    ]
+    return TurnResult(
+        id=str(uuid.uuid4()),
+        role="assistant",
+        content=agent_result.answer,
+        model_id=model_id,
+        timestamp=time.time(),
+        entities=turn.entities,
+        notes=list(turn.notes),
+        context_lines=turn.context_lines,
+        sources=sources,
+        sources_count=len(sources),
+        agent_claims=agent_claims,
+        agent_dropped=agent_dropped,
+        agent_refusal=agent_result.refusal,
+        agent_trace_id=agent_result.trace_id,
+    )
+
+
+_CASE_LOAD_NOTE = "case record could not be loaded"
+
+
+def _attach_case_context(
+    turn: Turn,
+    case_id: str,
+    case_state_loader: Callable[[str], CaseSnapshot | None] | None,
+) -> None:
+    """Fold current case state into `turn.context_lines`, or note the miss.
+
+    Mirrors `GraphUnavailable` handling in `chat/knowledge.py`: a missing
+    or unreachable case must not raise out of `run_turn`.
+    """
+    try:
+        snapshot = case_state_loader(case_id) if case_state_loader is not None else None
+        if snapshot is None:
+            turn.notes.append(_CASE_LOAD_NOTE)
+            return
+        turn.context_lines.extend(describe_case(snapshot))
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("case %s unavailable: %s", case_id, exc)
+        turn.notes.append(f"{_CASE_LOAD_NOTE}: {exc}")
 
 
 __all__ = ["DEFAULT_SYSTEM", "TurnResult", "build_prompt", "citation_overclaim", "run_turn"]

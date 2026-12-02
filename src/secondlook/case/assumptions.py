@@ -12,6 +12,7 @@ from typing import Protocol
 
 from secondlook.case.evidence_state import EvidenceSnapshot
 from secondlook.case.state import CaseState
+from secondlook.case.values import as_number
 
 
 class Assumption(Protocol):
@@ -77,7 +78,11 @@ class BiomarkerBelow:
 
     def holds(self, case: CaseState, evidence: EvidenceSnapshot) -> bool:
         reading = case.biomarkers.get(self.name)
-        return reading is None or reading.value < self.threshold
+        if reading is None:
+            return True
+        value = as_number(reading.value)
+        # A non-numeric reading cannot break a numeric threshold assumption.
+        return value is None or value < self.threshold
 
     def describe(self) -> str:
         return f"{self.name} below {self.threshold}"

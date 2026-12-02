@@ -1,0 +1,21 @@
+id: discharge_04
+reference_date: '2024-06-15'
+planted_identifiers:
+- value: Vikram Singh
+  category: NAME
+- value: UHD549567
+  category: ID
+- value: MRN19840
+  category: ID
+- value: +91 9714219458
+  category: PHONE
+- value: 16/06/1992
+  category: DOB
+- value: A. Kumar
+  category: CLINICIAN
+- value: 69 MG Road, Bengaluru, Karnataka 647787
+  category: ADDRESS
+clinical_strings:
+- Stage IIIA NSCLC
+- pT2aN2M0
+- adenocarcinoma

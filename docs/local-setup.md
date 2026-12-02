@@ -80,6 +80,20 @@ Verify:
 .venv/bin/python -c "from vina import Vina; Vina(sf_name='vina', verbosity=0); print('ok')"
 ```
 
+## 4b. Review voice/text without local models
+
+For machines without Whisper or Ollama, you can enable deterministic dev fakes **only**
+on loopback with API authentication enabled (do **not** set `ATHENA_API_AUTH_DISABLED`):
+
+```bash
+export ATHENA_DEV_FAKE_MODELS=1
+export ATHENA_API_HOST=127.0.0.1
+```
+
+The API refuses to start if this flag is set on a non-loopback bind or with auth disabled.
+Transcribe returns the `X-Dev-Transcript` request header or a fixed medical phrase; interpret
+uses a tiny rule parser (`HER2 is …`, `ECOG is|was …`, `accept …`).
+
 ## 5. Running tests
 
 ```bash

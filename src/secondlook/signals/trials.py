@@ -65,8 +65,8 @@ WHERE t.status IN $actionable_statuses
 
 _TRIALS_BY_GENE_AND_DISEASE = f"""
 MATCH (t:Trial)-[:TARGETS_BIOMARKER]->(g:Gene {{symbol: $gene}})
-MATCH (t)-[:RECRUITS_FOR]->(d:Disease {{name: $disease}})
-WHERE t.status IN $actionable_statuses
+MATCH (t)-[:RECRUITS_FOR]->(d:Disease)
+WHERE toLower(d.name) = toLower($disease) AND t.status IN $actionable_statuses
 {_RETURN}
 """
 

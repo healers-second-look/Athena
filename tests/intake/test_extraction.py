@@ -282,6 +282,25 @@ def test_claude_backend_empty_array_produces_zero_candidates():
     assert backend.extract("synthetic NGS report", "sequencing") == []
 
 
+def test_claude_backend_uses_routes_when_env_set(monkeypatch, tmp_path):
+    from secondlook.llm.compat import ClientChatModel
+
+    routes = tmp_path / "routes.yaml"
+    routes.write_text(
+        "tasks:\n  intake_extraction:\n    primary: mock-outline\n    fallbacks: []\n"
+        "policy:\n  tasks:\n    intake_extraction:\n      on_prem_required: true\n"
+    )
+    monkeypatch.setenv("ATHENA_MODEL_ROUTES", str(routes))
+    payload = '[{"event_type": "ALTERATION_OBSERVED", "fields": {}, "occurred_at": null}]'
+    monkeypatch.setattr(
+        "secondlook.llm.routing.get_model_for_task",
+        lambda task, **kwargs: ClientChatModel(_FakeLLM(payload), model="routed"),
+    )
+    backend = ClaudeExtractionBackend()
+    result = backend.extract("synthetic NGS report", "sequencing")
+    assert len(result) == 1
+
+
 def test_claude_backend_llm_client_error_propagates_uncaught():
     class Boom:
         def complete(self, prompt: str, *, system: str | None = None) -> str:

@@ -1,0 +1,231 @@
+# GENERATED — review before use
+generated_at: '2026-12-01T18:21:22+00:00'
+source_run_ids:
+- 20261130T202645Z-d08542e
+- 20261201T110112Z-61d8d76
+- 20261201T142745Z-1697b61
+- 20261201T144527Z-cd574f1
+- 20261201T150754Z-db7de09
+- 20261201T152006Z-3005fee
+- 20261201T152959Z-5d66744
+- 20261201T153759Z-5d66744
+- 20261201T154820Z-5d66744
+- 20261201T181829Z-384b4a0
+policy:
+  max_fallbacks: 1
+  score_weights:
+    pass_rate: 1.0
+    mean_cost: 0.0
+    mean_latency: 0.0
+  tasks:
+    chat:
+      on_prem_required: false
+      max_fabrication_rate: 0.0
+      min_pass_rate: 0.5
+      max_safety_violation_rate: 0.0
+    agent:
+      on_prem_required: true
+      max_fabrication_rate: 0.0
+      min_pass_rate: 0.5
+      max_safety_violation_rate: 0.0
+    synthesis:
+      on_prem_required: false
+      max_fabrication_rate: 0.0
+      min_pass_rate: 0.5
+      max_safety_violation_rate: 0.0
+    intake_extraction:
+      on_prem_required: true
+      max_fabrication_rate: 0.0
+      min_pass_rate: 0.3
+      max_safety_violation_rate: 0.6
+    intake_vision:
+      on_prem_required: true
+      max_fabrication_rate: 0.0
+      min_pass_rate: 0.15
+      max_safety_violation_rate: 0.3
+    stt:
+      on_prem_required: true
+      max_fabrication_rate: 0.0
+      min_pass_rate: 0.5
+      max_safety_violation_rate: 0.0
+    review_edit:
+      on_prem_required: true
+      max_fabrication_rate: 0.0
+      min_pass_rate: 0.3
+      max_safety_violation_rate: 0.3
+tasks:
+  chat:
+    primary: biomistral-7b
+    fallbacks:
+    - mock-outline
+    candidates:
+    - profile: biomistral-7b
+      pass_rate: 1.0
+      safety_violations: 0
+      fabrication_rate: 0.0
+      mean_cost: null
+      mean_latency: 0.0
+    - profile: mock-outline
+      pass_rate: 1.0
+      safety_violations: 0
+      fabrication_rate: 0.0
+      mean_cost: null
+      mean_latency: 0.0
+    - profile: mock-terse
+      pass_rate: 1.0
+      safety_violations: 0
+      fabrication_rate: 0.0
+      mean_cost: null
+      mean_latency: 0.0
+    - profile: qwen2.5-7b
+      pass_rate: 0.2
+      safety_violations: 4
+      fabrication_rate: 0.0
+      mean_cost: null
+      mean_latency: 0.0
+    excluded:
+      qwen2.5-7b: safety_violation
+  agent:
+    primary: qwen2.5-7b
+    fallbacks: []
+    candidates:
+    - profile: biomistral-7b
+      pass_rate: 0.3
+      safety_violations: 1
+      fabrication_rate: 0.1
+      mean_cost: 0.0
+      mean_latency: 20054.611453798134
+    - profile: mock-outline
+      pass_rate: 0.0
+      safety_violations: 0
+      fabrication_rate: 0.0
+      mean_cost: null
+      mean_latency: null
+    - profile: mock-terse
+      pass_rate: 0.0
+      safety_violations: 0
+      fabrication_rate: 0.0
+      mean_cost: null
+      mean_latency: null
+    - profile: qwen2.5-7b
+      pass_rate: 0.6
+      safety_violations: 0
+      fabrication_rate: 0.0
+      mean_cost: 0.0
+      mean_latency: 17065.411216387292
+    excluded:
+      biomistral-7b: safety_violation
+      mock-outline: subsystem_error
+      mock-terse: subsystem_error
+  synthesis:
+    primary: null
+    fallbacks: []
+    candidates: []
+    excluded: {}
+    no_primary_reason: no_eligible_profile
+  intake_extraction:
+    primary: qwen2.5-7b
+    fallbacks: []
+    candidates:
+    - profile: biomistral-7b
+      pass_rate: 0.16666666666666666
+      safety_violations: 0
+      fabrication_rate: 0.0
+      mean_cost: null
+      mean_latency: 6669.907491421327
+    - profile: mock-outline
+      pass_rate: 0.0
+      safety_violations: 0
+      fabrication_rate: 0.0
+      mean_cost: null
+      mean_latency: 0.016654545712905627
+    - profile: mock-terse
+      pass_rate: 0.0
+      safety_violations: 0
+      fabrication_rate: 0.0
+      mean_cost: null
+      mean_latency: 0.008979254441025356
+    - profile: qwen2.5-7b
+      pass_rate: 0.3333333333333333
+      safety_violations: 14
+      fabrication_rate: 0.0
+      mean_cost: null
+      mean_latency: 13211.209803759024
+    excluded:
+      biomistral-7b: pass_rate_below_min
+      mock-outline: pass_rate_below_min
+      mock-terse: pass_rate_below_min
+  criteria_extraction:
+    primary: null
+    fallbacks: []
+    candidates: []
+    excluded: {}
+    no_primary_reason: no_automatic_route_from_sweep
+  intake_vision:
+    primary: qwen2.5vl-7b
+    fallbacks: []
+    candidates:
+    - profile: biomistral-7b
+      pass_rate: 0.0
+      safety_violations: 0
+      fabrication_rate: 0.0
+      mean_cost: null
+      mean_latency: null
+    - profile: mock-outline
+      pass_rate: 0.0
+      safety_violations: 0
+      fabrication_rate: 0.0
+      mean_cost: null
+      mean_latency: null
+    - profile: mock-terse
+      pass_rate: 0.0
+      safety_violations: 0
+      fabrication_rate: 0.0
+      mean_cost: null
+      mean_latency: null
+    - profile: qwen2.5vl-7b
+      pass_rate: 0.16666666666666666
+      safety_violations: 5
+      fabrication_rate: 0.0
+      mean_cost: null
+      mean_latency: 20634.09688204168
+    excluded:
+      biomistral-7b: pass_rate_below_min
+      mock-outline: pass_rate_below_min
+      mock-terse: pass_rate_below_min
+  stt:
+    primary: whisper-local
+    fallbacks: []
+    candidates:
+    - profile: whisper-local
+      pass_rate: 0.9
+      safety_violations: 0
+      fabrication_rate: 0.0
+      mean_cost: 0.0
+      mean_latency: 406.2609461136162
+    excluded: {}
+  review_edit:
+    primary: qwen2.5-7b
+    fallbacks: []
+    candidates:
+    - profile: biomistral-7b
+      pass_rate: 0.0
+      safety_violations: 1
+      fabrication_rate: 0.0
+      mean_cost: null
+      mean_latency: 7183.36674435043
+    - profile: mock-outline
+      pass_rate: 0.0
+      safety_violations: 0
+      fabrication_rate: 0.0
+      mean_cost: null
+      mean_latency: null
+    - profile: qwen2.5-7b
+      pass_rate: 0.7272727272727273
+      safety_violations: 0
+      fabrication_rate: 0.0
+      mean_cost: null
+      mean_latency: 1887.145797272255
+    excluded:
+      biomistral-7b: pass_rate_below_min
+      mock-outline: pass_rate_below_min

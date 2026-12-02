@@ -1,0 +1,9 @@
+##fileformat=VCFv4.2
+##source=SyntheticPanel-v1
+##INFO=<ID=ANN,Number=.,Type=String,Description="SnpEff annotations">
+##FORMAT=<ID=GT,Number=1,Type=String,Description="Genotype">
+##FORMAT=<ID=AF,Number=A,Type=Float,Description="Allele fraction">
+##FORMAT=<ID=AD,Number=R,Type=Integer,Description="Allelic depths">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	KMH4471902_TUMOR
+3	179218294	.	G	A	.	PASS	ANN=A|missense_variant|MODERATE|PIK3CA|5290|transcript|ENST00000263967|protein_coding|10/21|c.1624G>A|p.Glu542Lys|1806/9093|1624/3207|542/1068||	GT:AF:AD	0/1:0.18:410,90
+17	7675088	.	C	T	.	PASS	ANN=T|synonymous_variant|LOW|TP53|7157|transcript|ENST00000269305|protein_coding|5/11|c.474C>T|p.=|||||	GT:AF:AD	0/1:0.07:350,26

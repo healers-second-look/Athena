@@ -187,6 +187,7 @@ def parse_study(study: dict, summary: LoadSummary) -> dict | None:
     conditions_mod = section.get("conditionsModule") or {}
     eligibility = section.get("eligibilityModule") or {}
     locations_mod = section.get("contactsLocationsModule") or {}
+    arms_mod = section.get("armsInterventionsModule") or {}
 
     nct_id = ident.get("nctId")
     if not nct_id:
@@ -224,6 +225,17 @@ def parse_study(study: dict, summary: LoadSummary) -> dict | None:
     ]
     phases = design.get("phases") or []
 
+    interventions: list[str] = []
+    seen_intervention: set[str] = set()
+    for entry in arms_mod.get("interventions") or []:
+        if (entry or {}).get("type") not in ("DRUG", "BIOLOGICAL"):
+            continue
+        name = (entry or {}).get("name")
+        if not name or name in seen_intervention:
+            continue
+        seen_intervention.add(name)
+        interventions.append(str(name))
+
     return {
         "registry_id": nct_id,
         "registry": SOURCE_NAME,
@@ -243,6 +255,7 @@ def parse_study(study: dict, summary: LoadSummary) -> dict | None:
             (status_mod.get("expandedAccessInfo") or {}).get("hasExpandedAccess")
         ),
         "last_update_posted": (status_mod.get("lastUpdatePostDateStruct") or {}).get("date"),
+        "interventions": interventions,
     }
 
 

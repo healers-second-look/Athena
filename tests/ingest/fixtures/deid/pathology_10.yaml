@@ -1,0 +1,26 @@
+id: pathology_10
+reference_date: '2024-06-15'
+planted_identifiers:
+- value: Arjun Mehta
+  category: NAME
+- value: UHD411658
+  category: ID
+- value: MRN17626
+  category: ID
+- value: +91 7449089820
+  category: PHONE
+- value: 05/03/1967
+  category: DOB
+- value: A. Kumar
+  category: CLINICIAN
+- value: 4850 5455 9510
+  category: AADHAAR
+- value: SPGED6557I
+  category: PAN
+- value: patient86@example.invalid
+  category: EMAIL
+clinical_strings:
+- HER2
+- 'Ki-67 proliferative index: 30%'
+- Nottingham grade 2
+- Invasive ductal carcinoma

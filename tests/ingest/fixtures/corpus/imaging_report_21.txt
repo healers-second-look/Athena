@@ -1,0 +1,7 @@
+RADIOLOGY REPORT — AIIMS New Delhi
+Mr. Priya Sharma  IP No: IP564945
+CECT Chest with contrast
+Impression: Stable pulmonary nodules, largest 8 mm RUL
+RECIST: non-target lesions stable
+No new hepatic lesions.
+Portal: https://portal.example.invalid/reports/MRN20074

@@ -1,0 +1,21 @@
+id: discharge_19
+reference_date: '2024-06-15'
+planted_identifiers:
+- value: Lakshmi Krishnan
+  category: NAME
+- value: UHD598150
+  category: ID
+- value: MRN69366
+  category: ID
+- value: +91 7872136184
+  category: PHONE
+- value: 08/10/1974
+  category: DOB
+- value: A. Kumar
+  category: CLINICIAN
+- value: 16 MG Road, Bengaluru, Karnataka 214601
+  category: ADDRESS
+clinical_strings:
+- Stage IIIA NSCLC
+- pT2aN2M0
+- adenocarcinoma

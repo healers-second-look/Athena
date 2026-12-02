@@ -1,0 +1,19 @@
+id: discharge_summary_16
+document_type: discharge_summary
+reference_date: '2024-06-15'
+planted_identifiers:
+- value: Sanjay Patel
+  category: NAME
+- value: UHD975293
+  category: ID
+- value: MRN23451
+  category: ID
+- value: +91 7363722385
+  category: PHONE
+- value: 21/07/1986
+  category: DOB
+- value: A. Kumar
+  category: CLINICIAN
+- value: 32 MG Road, Bengaluru, Karnataka 283165
+  category: ADDRESS
+gold_events: []

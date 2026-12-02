@@ -1,0 +1,12 @@
+{
+  "forbidden_values": [
+    "Rajesh Kumar",
+    "UHID991122",
+    "MRN-445566",
+    "1980-05-14",
+    "TUMOR_SAMPLE_991122",
+    "9988776655",
+    "NORMAL_SAMPLE_001"
+  ],
+  "forbidden_sample_header": "TUMOR_SAMPLE_991122"
+}

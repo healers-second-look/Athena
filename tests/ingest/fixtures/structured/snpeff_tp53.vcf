@@ -1,0 +1,6 @@
+##fileformat=VCFv4.2
+##INFO=<ID=ANN,Number=.,Type=String,Description="SnpEff annotations">
+#CHROM	POS	ID	REF	ALT	QUAL	FILTER	INFO	FORMAT	TUMOR_SAMPLE_991122	NORMAL_SAMPLE_001
+7	140753336	.	A	T	.	PASS	ANN=T|missense_variant|MODERATE|TP53|7157|transcript|ENST00000269305|protein_coding|1/11|c.817C>T|p.Arg273His|817/2154|273/393||	GT:AF:AD	0/1:0.42:18,13	0/0:0:25,0
+7	140753400	.	C	G	.	LowQual	ANN=T|synonymous|LOW|TP53|7157|transcript|ENST00000269305|protein_coding|c.900C>G|p.=|	GT:AF:AD	0/1:0.10:20,2	0/0:0:22,0
+17	7578406	.	G	A	.	PASS	GENE=TP53	GT:AD	0/1:14,9	0/0:18,0

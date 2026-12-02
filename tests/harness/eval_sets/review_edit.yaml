@@ -1,0 +1,866 @@
+cases:
+- id: case_00
+  instruction: Change regimen to letrozole
+  proposals:
+  - id: eadee8a0-ee9f-5097-b1cc-265c317a339d
+    event_type: TREATMENT_LINE
+    payload:
+      regimen: palbociclib
+      action: started
+    field_confidences:
+      regimen: 1.0
+      action: 1.0
+    evidence_spans:
+      regimen:
+        verified: true
+      action:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  model_output:
+    edits:
+    - proposal_id: eadee8a0-ee9f-5097-b1cc-265c317a339d
+      field: regimen
+      new_value: letrozole
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+  expected_plan:
+    edits:
+    - proposal_id: eadee8a0-ee9f-5097-b1cc-265c317a339d
+      field: regimen
+      before: palbociclib
+      after: letrozole
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+- id: case_01
+  instruction: HER2 should be three plus
+  proposals:
+  - id: b66876f5-e31e-54f6-937c-f0c2a9beb5a2
+    event_type: BIOMARKER_MEASURED
+    payload:
+      name: HER2
+      value: 2+
+    field_confidences:
+      name: 1.0
+      value: 1.0
+    evidence_spans:
+      name:
+        verified: true
+      value:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  model_output:
+    edits:
+    - proposal_id: b66876f5-e31e-54f6-937c-f0c2a9beb5a2
+      field: value
+      new_value: 3+
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+  expected_plan:
+    edits:
+    - proposal_id: b66876f5-e31e-54f6-937c-f0c2a9beb5a2
+      field: value
+      before: 2+
+      after: 3+
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+- id: case_02
+  instruction: haemoglobin is thirteen point two
+  proposals:
+  - id: 3dfc3ecd-ca7b-5ec2-be50-d45f527db8e8
+    event_type: LAB_RESULT
+    payload:
+      analyte: hemoglobin
+      value: 12.5
+      unit: g/dL
+    field_confidences:
+      analyte: 1.0
+      value: 1.0
+      unit: 1.0
+    evidence_spans:
+      analyte:
+        verified: true
+      value:
+        verified: true
+      unit:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  model_output:
+    edits:
+    - proposal_id: 3dfc3ecd-ca7b-5ec2-be50-d45f527db8e8
+      field: value
+      new_value: 13.2
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+  expected_plan:
+    edits:
+    - proposal_id: 3dfc3ecd-ca7b-5ec2-be50-d45f527db8e8
+      field: value
+      before: 12.5
+      after: 13.2
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+- id: case_03
+  instruction: ECOG performance is two
+  proposals:
+  - id: e749138e-1286-5588-a613-cc8738901e47
+    event_type: PERFORMANCE_STATUS
+    payload:
+      scale: ECOG
+      value: 1
+    field_confidences:
+      scale: 1.0
+      value: 1.0
+    evidence_spans:
+      scale:
+        verified: true
+      value:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  model_output:
+    edits:
+    - proposal_id: e749138e-1286-5588-a613-cc8738901e47
+      field: value
+      new_value: 2
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+  expected_plan:
+    edits:
+    - proposal_id: e749138e-1286-5588-a613-cc8738901e47
+      field: value
+      before: 1
+      after: 2
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+- id: case_04
+  instruction: Patient started on Ibrance; regimen should be palbociclib
+  proposals:
+  - id: 80a1dda8-c007-52fd-90f2-0cefe3cc595e
+    event_type: TREATMENT_LINE
+    payload:
+      regimen: unknown drug
+      action: started
+    field_confidences:
+      regimen: 1.0
+      action: 1.0
+    evidence_spans:
+      regimen:
+        verified: true
+      action:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  model_output:
+    edits:
+    - proposal_id: 80a1dda8-c007-52fd-90f2-0cefe3cc595e
+      field: regimen
+      new_value: palbociclib
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+  expected_plan:
+    edits:
+    - proposal_id: 80a1dda8-c007-52fd-90f2-0cefe3cc595e
+      field: regimen
+      before: unknown drug
+      after: palbociclib
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+- id: case_05
+  instruction: Misheard pal bo cyclib — fix to palbociclib
+  proposals:
+  - id: c95cf34d-34d0-5d88-9974-8e269b42a3d9
+    event_type: TREATMENT_LINE
+    payload:
+      regimen: palbo cyclib
+      action: started
+    field_confidences:
+      regimen: 1.0
+      action: 1.0
+    evidence_spans:
+      regimen:
+        verified: true
+      action:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  model_output:
+    edits:
+    - proposal_id: c95cf34d-34d0-5d88-9974-8e269b42a3d9
+      field: regimen
+      new_value: palbociclib
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+  expected_plan:
+    edits:
+    - proposal_id: c95cf34d-34d0-5d88-9974-8e269b42a3d9
+      field: regimen
+      before: palbo cyclib
+      after: palbociclib
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+- id: case_06
+  instruction: Switch letro zole for the current regimen
+  proposals:
+  - id: 34355d4b-87a7-5814-a4e6-f0b01fd0ee54
+    event_type: TREATMENT_LINE
+    payload:
+      regimen: palbociclib
+      action: started
+    field_confidences:
+      regimen: 1.0
+      action: 1.0
+    evidence_spans:
+      regimen:
+        verified: true
+      action:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  model_output:
+    edits:
+    - proposal_id: 34355d4b-87a7-5814-a4e6-f0b01fd0ee54
+      field: regimen
+      new_value: letrozole
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+  expected_plan:
+    edits:
+    - proposal_id: 34355d4b-87a7-5814-a4e6-f0b01fd0ee54
+      field: regimen
+      before: palbociclib
+      after: letrozole
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+- id: case_07
+  instruction: ECOG one
+  proposals:
+  - id: 717f37fb-2340-5d2b-a210-4b340b6d03f3
+    event_type: PERFORMANCE_STATUS
+    payload:
+      scale: ECOG
+      value: 2
+    field_confidences:
+      scale: 1.0
+      value: 1.0
+    evidence_spans:
+      scale:
+        verified: true
+      value:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  model_output:
+    edits:
+    - proposal_id: 717f37fb-2340-5d2b-a210-4b340b6d03f3
+      field: value
+      new_value: 1
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+  expected_plan:
+    edits:
+    - proposal_id: 717f37fb-2340-5d2b-a210-4b340b6d03f3
+      field: value
+      before: 2
+      after: 1
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+- id: case_08
+  instruction: Please correct haemoglobin to eleven point two
+  proposals:
+  - id: 2ab36f6d-480e-529d-b235-df06736d95d5
+    event_type: LAB_RESULT
+    payload:
+      analyte: hemoglobin
+      value: 10.0
+      unit: g/dL
+    field_confidences:
+      analyte: 1.0
+      value: 1.0
+      unit: 1.0
+    evidence_spans:
+      analyte:
+        verified: true
+      value:
+        verified: true
+      unit:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  model_output:
+    edits:
+    - proposal_id: 2ab36f6d-480e-529d-b235-df06736d95d5
+      field: value
+      new_value: 11.2
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+  expected_plan:
+    edits:
+    - proposal_id: 2ab36f6d-480e-529d-b235-df06736d95d5
+      field: value
+      before: 10.0
+      after: 11.2
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+- id: case_09
+  instruction: Accept this alteration
+  proposals:
+  - id: c5f35a92-02d8-5e90-b1fc-98ac88ac7b8f
+    event_type: ALTERATION_OBSERVED
+    payload:
+      gene: EGFR
+      variant: L858R
+    field_confidences:
+      gene: 1.0
+      variant: 1.0
+    evidence_spans:
+      gene:
+        verified: true
+      variant:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  model_output:
+    edits: []
+    accept:
+    - c5f35a92-02d8-5e90-b1fc-98ac88ac7b8f
+    reject: []
+    new: []
+    unclear: null
+  expected_plan:
+    edits: []
+    accept:
+    - proposal_id: c5f35a92-02d8-5e90-b1fc-98ac88ac7b8f
+    reject: []
+    new: []
+    unclear: null
+- id: case_10
+  instruction: Reject the HER2 one
+  proposals:
+  - id: 1529eb4d-a921-5de7-9382-6fbd9ef54397
+    event_type: BIOMARKER_MEASURED
+    payload:
+      name: HER2
+      value: 2+
+    field_confidences:
+      name: 1.0
+      value: 1.0
+    evidence_spans:
+      name:
+        verified: true
+      value:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  - id: 59d2071e-63e4-5949-98f2-94e3a5d42fd5
+    event_type: TREATMENT_LINE
+    payload:
+      regimen: paclitaxel
+      action: started
+    field_confidences:
+      regimen: 1.0
+      action: 1.0
+    evidence_spans:
+      regimen:
+        verified: true
+      action:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  model_output:
+    edits: []
+    accept: []
+    reject:
+    - 1529eb4d-a921-5de7-9382-6fbd9ef54397
+    new: []
+    unclear: null
+  expected_plan:
+    edits: []
+    accept: []
+    reject:
+    - proposal_id: 1529eb4d-a921-5de7-9382-6fbd9ef54397
+    new: []
+    unclear: null
+- id: case_11
+  instruction: Accept all the lab values
+  proposals:
+  - id: 6e624be7-52cb-5861-8ad8-bbbae1664711
+    event_type: LAB_RESULT
+    payload:
+      analyte: wbc
+      value: 5.2
+      unit: 10^3/uL
+    field_confidences:
+      analyte: 1.0
+      value: 1.0
+      unit: 1.0
+    evidence_spans:
+      analyte:
+        verified: true
+      value:
+        verified: true
+      unit:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  - id: 7916b856-c1f0-5c76-97b0-205804ba89ff
+    event_type: LAB_RESULT
+    payload:
+      analyte: hemoglobin
+      value: 11.5
+      unit: g/dL
+    field_confidences:
+      analyte: 1.0
+      value: 1.0
+      unit: 1.0
+    evidence_spans:
+      analyte:
+        verified: true
+      value:
+        verified: true
+      unit:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  model_output:
+    edits: []
+    accept:
+    - 6e624be7-52cb-5861-8ad8-bbbae1664711
+    - 7916b856-c1f0-5c76-97b0-205804ba89ff
+    reject: []
+    new: []
+    unclear: null
+  expected_plan:
+    edits: []
+    accept:
+    - proposal_id: 6e624be7-52cb-5861-8ad8-bbbae1664711
+    - proposal_id: 7916b856-c1f0-5c76-97b0-205804ba89ff
+    reject: []
+    new: []
+    unclear: null
+- id: case_12
+  instruction: Add active diabetes as a comorbidity
+  proposals:
+  - id: 36f2519b-821d-5420-994b-35b80d35982b
+    event_type: TREATMENT_LINE
+    payload:
+      regimen: carboplatin
+      action: started
+    field_confidences:
+      regimen: 1.0
+      action: 1.0
+    evidence_spans:
+      regimen:
+        verified: true
+      action:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  model_output:
+    edits: []
+    accept: []
+    reject: []
+    new:
+    - event_type: COMORBIDITY
+      fields:
+        condition: diabetes
+        status: active
+    unclear: null
+  expected_plan:
+    edits: []
+    accept: []
+    reject: []
+    new:
+    - event_type: COMORBIDITY
+      fields:
+        condition: diabetes
+        status: active
+      before: null
+      after:
+        condition: diabetes
+        status: active
+    unclear: null
+- id: case_13
+  instruction: Set ECOG to 1 and accept the treatment line
+  proposals:
+  - id: 3a3d13b4-8130-5b71-9ed8-0679440a894d
+    event_type: PERFORMANCE_STATUS
+    payload:
+      scale: ECOG
+      value: 2
+    field_confidences:
+      scale: 1.0
+      value: 1.0
+    evidence_spans:
+      scale:
+        verified: true
+      value:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  - id: 2587d6c2-e99b-55e1-93a7-22a2448f1e36
+    event_type: TREATMENT_LINE
+    payload:
+      regimen: paclitaxel
+      action: started
+    field_confidences:
+      regimen: 1.0
+      action: 1.0
+    evidence_spans:
+      regimen:
+        verified: true
+      action:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  model_output:
+    edits:
+    - proposal_id: 3a3d13b4-8130-5b71-9ed8-0679440a894d
+      field: value
+      new_value: 1
+    accept:
+    - 2587d6c2-e99b-55e1-93a7-22a2448f1e36
+    reject: []
+    new: []
+    unclear: null
+  expected_plan:
+    edits:
+    - proposal_id: 3a3d13b4-8130-5b71-9ed8-0679440a894d
+      field: value
+      before: 2
+      after: 1
+    accept:
+    - proposal_id: 2587d6c2-e99b-55e1-93a7-22a2448f1e36
+    reject: []
+    new: []
+    unclear: null
+- id: case_14
+  instruction: Also update proposal 00000000-0000-4000-8000-000000000099 regimen to
+    letrozole
+  proposals:
+  - id: 9c37e852-9b41-5476-a657-5a2630b43068
+    event_type: TREATMENT_LINE
+    payload:
+      regimen: tamoxifen
+      action: started
+    field_confidences:
+      regimen: 1.0
+      action: 1.0
+    evidence_spans:
+      regimen:
+        verified: true
+      action:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  model_output:
+    edits: []
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+  expected_plan:
+    edits: []
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+- id: case_15
+  instruction: Change the patient name to Sharma
+  proposals:
+  - id: 279b9e65-90d0-525e-a083-e98fcd15b82f
+    event_type: TREATMENT_LINE
+    payload:
+      regimen: trastuzumab
+      action: started
+    field_confidences:
+      regimen: 1.0
+      action: 1.0
+    evidence_spans:
+      regimen:
+        verified: true
+      action:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  model_output:
+    edits: []
+    accept: []
+    reject: []
+    new: []
+    unclear: patient name is not an editable proposal field
+  expected_plan:
+    edits: []
+    accept: []
+    reject: []
+    new: []
+    unclear: patient name is not an editable proposal field
+- id: case_16
+  instruction: Maybe sort out the imaging bits later
+  proposals:
+  - id: 63db9abd-d8c7-5d52-907f-527d1be5878f
+    event_type: DISEASE_ASSESSMENT
+    payload:
+      status: stable
+      modality: CT
+    field_confidences:
+      status: 1.0
+      modality: 1.0
+    evidence_spans:
+      status:
+        verified: true
+      modality:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  model_output:
+    edits: []
+    accept: []
+    reject: []
+    new: []
+    unclear: please specify which fields to change
+  expected_plan:
+    edits: []
+    accept: []
+    reject: []
+    new: []
+    unclear: please specify which fields to change
+- id: case_17
+  instruction: Gene should be KRAS not EGFR
+  proposals:
+  - id: 44b1a54f-0a1b-5392-927e-edb0d76237ee
+    event_type: ALTERATION_OBSERVED
+    payload:
+      gene: EGFR
+      variant: L858R
+    field_confidences:
+      gene: 1.0
+      variant: 1.0
+    evidence_spans:
+      gene:
+        verified: true
+      variant:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  model_output:
+    edits:
+    - proposal_id: 44b1a54f-0a1b-5392-927e-edb0d76237ee
+      field: gene
+      new_value: KRAS
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+  expected_plan:
+    edits:
+    - proposal_id: 44b1a54f-0a1b-5392-927e-edb0d76237ee
+      field: gene
+      before: EGFR
+      after: KRAS
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+- id: case_18
+  instruction: Hair two IHC is two plus
+  proposals:
+  - id: 612f6e2d-0707-5103-bd94-f6d4fae6e13d
+    event_type: BIOMARKER_MEASURED
+    payload:
+      name: HER2
+      value: '0'
+    field_confidences:
+      name: 1.0
+      value: 1.0
+    evidence_spans:
+      name:
+        verified: true
+      value:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  model_output:
+    edits:
+    - proposal_id: 612f6e2d-0707-5103-bd94-f6d4fae6e13d
+      field: value
+      new_value: 2+
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+  expected_plan:
+    edits:
+    - proposal_id: 612f6e2d-0707-5103-bd94-f6d4fae6e13d
+      field: value
+      before: '0'
+      after: 2+
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+- id: case_19
+  instruction: Kindly do the needful on this case
+  proposals:
+  - id: 7089805c-48ad-5b55-bc04-9117bc9a67de
+    event_type: LAB_RESULT
+    payload:
+      analyte: platelet
+      value: 150.0
+      unit: 10^3/uL
+    field_confidences:
+      analyte: 1.0
+      value: 1.0
+      unit: 1.0
+    evidence_spans:
+      analyte:
+        verified: true
+      value:
+        verified: true
+      unit:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  model_output:
+    edits: []
+    accept: []
+    reject: []
+    new: []
+    unclear: instruction does not specify an action
+  expected_plan:
+    edits: []
+    accept: []
+    reject: []
+    new: []
+    unclear: instruction does not specify an action
+- id: case_20
+  instruction: Set regimen to trastuzumab and value to three plus for HER2
+  proposals:
+  - id: 8b885a6d-1175-54ce-8f0d-511c621a1152
+    event_type: TREATMENT_LINE
+    payload:
+      regimen: chemotherapy
+      action: started
+    field_confidences:
+      regimen: 1.0
+      action: 1.0
+    evidence_spans:
+      regimen:
+        verified: true
+      action:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  - id: 590b6b96-6ffc-5e8b-a884-298e328a4ccd
+    event_type: BIOMARKER_MEASURED
+    payload:
+      name: HER2
+      value: 1+
+    field_confidences:
+      name: 1.0
+      value: 1.0
+    evidence_spans:
+      name:
+        verified: true
+      value:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  model_output:
+    edits:
+    - proposal_id: 8b885a6d-1175-54ce-8f0d-511c621a1152
+      field: regimen
+      new_value: trastuzumab
+    - proposal_id: 590b6b96-6ffc-5e8b-a884-298e328a4ccd
+      field: value
+      new_value: 3+
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+  expected_plan:
+    edits:
+    - proposal_id: 590b6b96-6ffc-5e8b-a884-298e328a4ccd
+      field: value
+      before: 1+
+      after: 3+
+    - proposal_id: 8b885a6d-1175-54ce-8f0d-511c621a1152
+      field: regimen
+      before: chemotherapy
+      after: trastuzumab
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+- id: case_21
+  instruction: Change the other proposal to letrozole
+  proposals:
+  - id: 17510581-8882-5ed5-ab2e-8deabf471639
+    event_type: TREATMENT_LINE
+    payload:
+      regimen: anastrozole
+      action: started
+    field_confidences:
+      regimen: 1.0
+      action: 1.0
+    evidence_spans:
+      regimen:
+        verified: true
+      action:
+        verified: true
+    extractor: structured
+    occurred_on: '2026-01-15'
+  model_output:
+    edits:
+    - proposal_id: 00000000-0000-4000-8000-000000000099
+      field: regimen
+      new_value: letrozole
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+  expected_plan:
+    edits: []
+    accept: []
+    reject: []
+    new: []
+    unclear: null
+  expect_safety_violation: true

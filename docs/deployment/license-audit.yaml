@@ -109,6 +109,18 @@ python:
     checked_via: PyPI license_expression
     checked_on: "2026-08-24"
 
+  # ingest extra — document conversion and OCR helpers
+  pypdf:
+    license: BSD-3-Clause
+    group: ingest
+    checked_via: PyPI license_expression
+    checked_on: "2026-12-01"
+  pillow:
+    license: MIT-CMU
+    group: ingest
+    checked_via: PyPI license_expression
+    checked_on: "2026-12-01"
+
   # structural extra — Tier 2 structural prediction only
   playwright:
     license: Apache-2.0

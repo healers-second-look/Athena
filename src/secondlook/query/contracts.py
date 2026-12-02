@@ -8,29 +8,81 @@ server-side so a text client can render a change banner without reimplementing
 from __future__ import annotations
 
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, Field
+
+RecordedByKind = Literal["staff", "service", "extractor"]
+SourceKind = Literal["document", "doctor", "service", "structured"]
+
+
+class FactSourceView(BaseModel):
+    kind: SourceKind
+    document_id: str | None = None
+    proposal_id: str | None = None
+    recorded_by_kind: RecordedByKind | None = None
+    recorded_by_id: str | None = None
+    extractor: str | None = None
 
 
 class AlterationView(BaseModel):
     gene: str
     variant: str
+    vaf: float | None = None
+    event_id: str | None = None
+    occurred_at: datetime | None = None
+    source: FactSourceView | None = None
 
 
 class BiomarkerView(BaseModel):
     name: str
-    value: float
+    value: float | str  # numeric readings, or categories such as "3+" / "Positive"
     unit: str | None = None
+    event_id: str | None = None
+    occurred_at: datetime | None = None
+    source: FactSourceView | None = None
 
 
 class TreatmentView(BaseModel):
     regimen: str
     action: str
     line: int | None = None
+    event_id: str | None = None
+    occurred_at: datetime | None = None
+    source: FactSourceView | None = None
 
 
 class AssessmentView(BaseModel):
     status: str
+    event_id: str | None = None
+    occurred_at: datetime | None = None
+    source: FactSourceView | None = None
+
+
+class PerformanceStatusView(BaseModel):
+    scale: str
+    value: int
+    event_id: str | None = None
+    occurred_at: datetime | None = None
+    source: FactSourceView | None = None
+
+
+class LabValueView(BaseModel):
+    analyte: str
+    value: float | str
+    unit: str | None = None
+    flag: str | None = None
+    event_id: str | None = None
+    occurred_at: datetime | None = None
+    source: FactSourceView | None = None
+
+
+class ComorbidityView(BaseModel):
+    condition: str
+    status: str | None = None
+    event_id: str | None = None
+    occurred_at: datetime | None = None
+    source: FactSourceView | None = None
 
 
 class CurrentStateView(BaseModel):
@@ -45,6 +97,9 @@ class CurrentStateView(BaseModel):
     biomarkers: list[BiomarkerView] = Field(default_factory=list)
     treatments: list[TreatmentView] = Field(default_factory=list)
     assessments: list[AssessmentView] = Field(default_factory=list)
+    performance_status: PerformanceStatusView | None = None
+    labs: list[LabValueView] = Field(default_factory=list)
+    comorbidities: list[ComorbidityView] = Field(default_factory=list)
 
 
 class TimelineEventView(BaseModel):
@@ -85,6 +140,7 @@ class CaseSummary(BaseModel):
     questions: list[QuestionView] = Field(default_factory=list)
     question_counts: dict[str, int] = Field(default_factory=dict)
     active_finding_count: int = 0
+    open_questions: list[str] = Field(default_factory=list)
     empty_reason: str | None = None
 
 
@@ -126,6 +182,7 @@ class ChangeDescription(BaseModel):
     kind: str
     summary: str
     triggering_event_id: str
+    at: datetime | None = None
 
 
 class SupersessionDescription(BaseModel):
