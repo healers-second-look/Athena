@@ -1,0 +1,16 @@
+# Demo-only add-on scope: lung cancer, so the synthetic EGFR L858R patient has
+# documented evidence to cite. Run in addition to civic_scope.yaml (loads merge,
+# nothing is removed). Only ACCEPTED, PREDICTIVE CIViC evidence, as in the main scope.
+config_version: "2026-12-02.lung-demo"
+description: >-
+  Lung cancer add-on for the demo (EGFR-mutant non-small cell lung cancer).
+evidence_status: ACCEPTED
+evidence_type: PREDICTIVE
+
+diseases:
+  - doid: "1324"
+    name: Lung Cancer
+  - doid: "3908"
+    name: Lung Non-small Cell Carcinoma
+  - doid: "3910"
+    name: Lung Adenocarcinoma

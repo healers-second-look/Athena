@@ -46,3 +46,14 @@ def test_two_sources_together_support_a_claim():
     claim = Claim(text="Alpelisib and everolimus both appear.", source_ids=("civic:1", "civic:2"))
     kept, _ = check_claim_support((claim,), SOURCES)
     assert kept == (claim,)
+
+
+def test_drug_the_doctor_named_in_the_question_is_not_held_against_the_claim():
+    sources = {**SOURCES, "nct:1": {"drug": "Palbociclib", "summary": "trial"}}
+    claim = Claim(
+        text="After palbociclib, alpelisib plus fulvestrant is documented.", source_ids=("civic:1",)
+    )
+    kept, dropped = check_claim_support((claim,), sources, "options after palbociclib?")
+    assert kept == (claim,) and dropped == ()
+    kept, dropped = check_claim_support((claim,), sources)
+    assert kept == () and "palbociclib" in dropped[0].reason

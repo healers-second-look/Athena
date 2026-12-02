@@ -144,7 +144,7 @@ def _run_agent_body(
             return _refusal_result(run, limits, trace_id, "model_protocol_error", notes)
 
         kept, dropped = verify_claims(parsed.claims, run.allowed_source_ids)
-        kept, unsupported = check_claim_support(kept, run.source_items)
+        kept, unsupported = check_claim_support(kept, run.source_items, question)
         dropped = (*dropped, *unsupported)
         if self_check and kept:
             kept, check_notes = run_self_check(model, kept, run.source_items, budget=limits)

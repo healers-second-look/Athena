@@ -75,7 +75,7 @@ _DRUG_STEMS = (
     "tecan",
 )
 _WORD = re.compile(r"[A-Za-z][A-Za-z0-9\-]{3,}")
-_ENTITY_FIELDS = ("gene", "variant", "drug", "disease")
+_ENTITY_FIELDS = ("gene", "variant", "drug")
 
 
 def _source_text(item: dict) -> str:
@@ -98,31 +98,51 @@ def _entity_terms(source_items: dict[str, dict]) -> set[str]:
                 continue
             for part in re.split(r"[+,/;]|\band\b", value.lower()):
                 part = part.strip()
-                if len(part) >= 4:
-                    terms.add(part)
+                if len(part) < 4:
+                    continue
+                # Generic variant labels ("Mutation", "Amplification") are not specific enough.
+                if field == "variant" and not any(ch.isdigit() for ch in part):
+                    continue
+                terms.add(part)
     return terms
 
 
 def check_claim_support(
     claims: tuple[Claim, ...],
     source_items: dict[str, dict],
+    context: str = "",
 ) -> tuple[tuple[Claim, ...], tuple[DroppedClaim, ...]]:
     """Drop claims that name a drug, gene or variant the cited sources do not mention.
 
     Deterministic and conservative: it catches a claim that borrows a real citation for
     a drug the source never names (e.g. "sirolimus" citing an alpelisib study). It does
     not prove the sentence is true, only that its named entities appear in what it cites.
+    Words the doctor's own question already contains (a prior drug, say) are not held
+    against the claim; ``context`` carries that text.
     """
+    context = context.lower()
     terms = _entity_terms(source_items)
     corpus = " ".join(_source_text(item) for item in source_items.values())
     kept: list[Claim] = []
     dropped: list[DroppedClaim] = []
     for claim in claims:
+        if not any(sid in source_items for sid in claim.source_ids):
+            kept.append(claim)  # nothing tool-returned to compare against
+            continue
         text = claim.text.lower()
         cited = " ".join(_source_text(source_items.get(sid, {})) for sid in claim.source_ids)
-        missing = sorted(t for t in terms if _has_word(text, t) and not _has_word(cited, t))
+        missing = sorted(
+            t
+            for t in terms
+            if _has_word(text, t) and not _has_word(cited, t) and not _has_word(context, t)
+        )
         for word in _WORD.findall(text):
-            if word.endswith(_DRUG_STEMS) and not _has_word(corpus, word) and word not in missing:
+            if (
+                word.endswith(_DRUG_STEMS)
+                and not _has_word(corpus, word)
+                and not _has_word(context, word)
+                and word not in missing
+            ):
                 missing.append(word)
         if missing:
             dropped.append(
