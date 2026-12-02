@@ -1,0 +1,37 @@
+# Hand-written routes for the Gemini demo (NOT from an evaluation sweep): every language
+# task uses gemini-flash, speech stays on the local whisper-server. Gemini is a cloud
+# model, so use synthetic or consented data only. Extraction is still review-required:
+# nothing reaches the record until a doctor accepts it.
+# The default policy makes some tasks on-prem only. This demo knowingly lifts that for the
+# language tasks (synthetic data only); speech keeps its on-prem requirement.
+policy:
+  tasks:
+    agent: {on_prem_required: false}
+    chat: {on_prem_required: false}
+    synthesis: {on_prem_required: false}
+    intake_extraction: {on_prem_required: false}
+    intake_vision: {on_prem_required: false}
+    review_edit: {on_prem_required: false}
+    stt: {on_prem_required: true}
+tasks:
+  chat:
+    primary: gemini-flash
+    fallbacks: []
+  agent:
+    primary: gemini-flash
+    fallbacks: []
+  synthesis:
+    primary: gemini-flash
+    fallbacks: []
+  intake_extraction:
+    primary: gemini-flash
+    fallbacks: []
+  intake_vision:
+    primary: gemini-flash
+    fallbacks: []
+  review_edit:
+    primary: gemini-flash
+    fallbacks: []
+  stt:
+    primary: whisper-local
+    fallbacks: []

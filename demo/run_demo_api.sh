@@ -14,8 +14,15 @@ export ATHENA_CORS_ORIGINS="http://localhost:5180,https://localhost"   # https:/
 export FALKORDB_HOST=localhost
 export FALKORDB_GRAPH_NAME=harness_check
 export ATHENA_PATIENT_PROJECTION=1
-export ATHENA_MODEL_PROFILES="config/models.local.example.yaml"
-export ATHENA_MODEL_ROUTES="config/routes.review-required.yaml"   # see config/routing.review-required.yaml
+if [ "${DEMO_MODELS:-local}" = "gemini" ]; then
+  # Gemini for the language models, Whisper still local. Key lives in a git-ignored file.
+  set -a; . demo/.env.gemini.local; set +a
+  export ATHENA_MODEL_PROFILES="config/models.gemini.example.yaml"
+  export ATHENA_MODEL_ROUTES="config/routes.gemini-demo.yaml"
+else
+  export ATHENA_MODEL_PROFILES="config/models.local.example.yaml"
+  export ATHENA_MODEL_ROUTES="config/routes.review-required.yaml"   # see config/routing.review-required.yaml
+fi
 export ATHENA_SESSION_IDLE_MINUTES="${ATHENA_SESSION_IDLE_MINUTES:-120}"   # long demo sessions
 if [ -d web/dist ]; then export ATHENA_SERVE_WEB_DIST="$PWD/web/dist"; fi
 
