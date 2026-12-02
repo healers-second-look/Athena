@@ -38,10 +38,13 @@ describe('UploadPanel queue', () => {
     expect(screen.getByText(/read one at a time/i)).toBeInTheDocument()
 
     await act(async () => {
-      pending.shift()(processed(1))
+      pending.shift()(processed(1, { redaction_counts: { NAME: 1, ID: 2 } }))
     })
     expect(uploadCaseDocument).toHaveBeenCalledTimes(2)
     expect(screen.getByText('1 fact to review')).toBeInTheDocument()
+    expect(
+      screen.getByText('3 identifiers hidden before any model read it (name, ID number)'),
+    ).toBeInTheDocument()
 
     await act(async () => {
       pending.shift()(processed(4, { conflicts: 1, status_detail: 'model_unavailable:extract_vision' }))

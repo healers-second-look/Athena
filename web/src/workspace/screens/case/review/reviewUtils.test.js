@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   cardShowsVerified,
   effectiveLowConfidenceFields,
+  groupProposals,
   isLowRisk,
   scaleEvidenceBox,
 } from './reviewUtils.js'
@@ -46,5 +47,17 @@ describe('reviewUtils', () => {
         evidence_spans: { a: { start: 0, end: 3, verified: true }, b: { start: 0, end: 3, verified: false } },
       }),
     ).toBe(false)
+  })
+})
+describe('groupProposals keys', () => {
+  it('keeps one group per document even before the document list loads', () => {
+    const groups = groupProposals(
+      [
+        { id: 'p1', document_id: 'd1', event_type: 'BIOMARKER', status: 'pending' },
+        { id: 'p2', document_id: 'd2', event_type: 'LAB', status: 'pending' },
+      ],
+      {},
+    )
+    expect(groups.map((g) => g.documentId)).toEqual(['d1', 'd2'])
   })
 })

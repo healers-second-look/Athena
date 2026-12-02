@@ -112,7 +112,9 @@ export function CaseStrip({ caseId, summary, counts }) {
           {conflicts > 0 ? (
             <span className="ws-pill ws-pill--caution">
               <Icon name="warning" className="ws-pill__icon" />
-              {t('case.strip.conflictShort', { count: conflicts })}
+              {conflicts === 1
+                ? t('case.strip.conflictOne')
+                : t('case.strip.conflictShort', { count: conflicts })}
             </span>
           ) : null}
         </div>

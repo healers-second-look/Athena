@@ -220,3 +220,50 @@ def test_ihc_scores_normalised_from_spoken_and_typed_forms():
         assert normalise_ihc_score(raw) == want, raw
     draft = normalise_draft(_draft("BIOMARKER_MEASURED", {"name": "HER-2", "value": "two plus"}))
     assert draft.payload["value"] == "2+"
+
+
+def _known_proposal(event_type: str, payload: dict) -> ProposedEvent:
+    return ProposedEvent(
+        id=uuid.uuid4(),
+        case_id=uuid.uuid4(),
+        document_id=uuid.uuid4(),
+        event_type=event_type,
+        payload=dict(payload),
+        field_confidences={},
+        evidence_spans={},
+        extractor=STRUCTURED,
+        generator_version=GEN,
+        status="pending",
+        created_at=datetime.now(UTC),
+    )
+
+
+def test_missing_field_is_not_a_conflict_and_partial_restatement_is_duplicate():
+    known = _known_proposal(
+        "COMORBIDITY",
+        {"condition": "Type 2 diabetes mellitus", "status": "active", "noted_on": "2019-06-01"},
+    )
+    draft = _draft("COMORBIDITY", {"condition": "Type 2 diabetes mellitus", "status": "active"})
+    result = reconcile([draft], existing_events=[], pending_proposals=[known])
+    item = result.drafts[0]
+    assert item.status == "duplicate"
+    assert item.duplicate_of == f"proposal:{known.id}"
+    assert result.conflict_count == 0
+
+
+def test_extra_detail_is_kept_without_a_conflict():
+    known = _known_proposal("ALTERATION_OBSERVED", {"gene": "PIK3CA", "variant": "E542K"})
+    draft = _draft("ALTERATION_OBSERVED", {"gene": "PIK3CA", "variant": "E542K", "vaf": 0.18})
+    result = reconcile([draft], existing_events=[], pending_proposals=[known])
+    item = result.drafts[0]
+    assert item.status == "pending"
+    assert item.draft.conflict is None
+
+
+def test_her2_without_date_still_conflicts_on_value():
+    known = _known_proposal("BIOMARKER_MEASURED", {"name": "HER2", "value": "1+"})
+    draft = _draft(
+        "BIOMARKER_MEASURED", {"name": "HER2", "value": "2+", "measured_on": "2026-11-21"}
+    )
+    result = reconcile([draft], existing_events=[], pending_proposals=[known])
+    assert result.drafts[0].draft.conflict["fields"] == ["value"]

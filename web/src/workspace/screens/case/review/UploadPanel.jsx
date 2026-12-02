@@ -101,6 +101,19 @@ export function UploadPanel({
     e.target.value = ''
   }
 
+  const redactionSummary = (doc) => {
+    const counts = doc.redaction_counts || {}
+    const total = Object.values(counts).reduce((a, b) => a + (Number(b) || 0), 0)
+    if (!total) return null
+    const kinds = Object.keys(counts)
+      .filter((k) => counts[k] > 0)
+      .map((k) => t(`review.upload.idKind.${k}`) !== `review.upload.idKind.${k}` ? t(`review.upload.idKind.${k}`) : k.toLowerCase())
+      .join(', ')
+    return total === 1
+      ? t('review.upload.redactedOne', { kinds })
+      : t('review.upload.redactedMany', { count: total, kinds })
+  }
+
   const resultSummary = (doc) => {
     const pending = doc.proposal_counts?.pending || 0
     const conflicts = doc.conflicts || 0
@@ -167,6 +180,9 @@ export function UploadPanel({
             {row.result?.status === 'processed' ? (
               <div className="ws-upload-result">
                 <p>{resultSummary(row.result)}</p>
+                {redactionSummary(row.result) ? (
+                  <p className="ws-muted ws-upload-result__redacted">{redactionSummary(row.result)}</p>
+                ) : null}
                 {String(row.result.status_detail || '').startsWith('model_unavailable') ? (
                   <Alert level="advisory">{t('review.upload.partialModel')}</Alert>
                 ) : null}

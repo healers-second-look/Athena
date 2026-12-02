@@ -241,7 +241,7 @@ export function ReviewTab({ caseId }) {
       <h2 className="ws-sr-only">{t('review.queueLabel')}</h2>
       <div className="ws-proposal-list" role="listbox">
         {grouped.map((group) => (
-          <section key={group.doc?.id || 'nodoc'} className="ws-proposal-group">
+          <section key={group.documentId} className="ws-proposal-group">
             <header className="ws-proposal-group__head">
               <Icon name="description" />
               <span>{groupHeaderLabel(group.doc, flatItems(group))}</span>

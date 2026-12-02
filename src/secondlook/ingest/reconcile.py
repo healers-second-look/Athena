@@ -193,6 +193,19 @@ def _payloads_match(a: dict[str, Any], b: dict[str, Any]) -> bool:
     return all(field_values_equal(a.get(k), b.get(k)) for k in keys)
 
 
+def _has_value(value: Any) -> bool:
+    return value not in (None, "", [], {})
+
+
+def _covers(other: dict[str, Any], draft: dict[str, Any]) -> bool:
+    """True when every value the draft states is already stated the same way in `other`."""
+    return all(
+        field_values_equal(value, other.get(key))
+        for key, value in draft.items()
+        if _has_value(value)
+    )
+
+
 def _specific_conflict(
     a: ProposalDraft, b_payload: dict[str, Any], b_type: str
 ) -> list[str] | None:
@@ -304,10 +317,14 @@ def reconcile(
     def _conflict_fields(draft: ProposalDraft, other_payload: dict, other_type: str):
         fields = _specific_conflict(draft, other_payload, other_type)
         if fields is None and not _payloads_match(draft.payload, other_payload):
+            # A field one source leaves out is not a disagreement: only values
+            # both sources state, and state differently, count as a conflict.
             fields = sorted(
                 k
                 for k in set(draft.payload) | set(other_payload)
-                if not field_values_equal(draft.payload.get(k), other_payload.get(k))
+                if _has_value(draft.payload.get(k))
+                and _has_value(other_payload.get(k))
+                and not field_values_equal(draft.payload.get(k), other_payload.get(k))
             )
         return fields
 
@@ -329,6 +346,28 @@ def reconcile(
         identical_prop = next(
             (p for p in same_proposals if _payloads_match(payload, p.payload)), None
         )
+        # A draft that only restates part of a known fact (e.g. the same diagnosis
+        # without its date) adds nothing: treat it as a duplicate, not a conflict.
+        if identical_event is None and identical_prop is None:
+            identical_event = next(
+                (
+                    e
+                    for e in same_events
+                    if _covers(e.payload, payload)
+                    and not _specific_conflict(draft, e.payload, e.event_type)
+                ),
+                None,
+            )
+            if identical_event is None:
+                identical_prop = next(
+                    (
+                        p
+                        for p in same_proposals
+                        if _covers(p.payload, payload)
+                        and not _specific_conflict(draft, p.payload, p.event_type)
+                    ),
+                    None,
+                )
         if identical_event is not None:
             status = "duplicate"
             duplicate_of = f"event:{identical_event.id}"

@@ -172,7 +172,7 @@ export function groupProposals(proposals, documentsById) {
     const doc = documentsById[p.document_id]
     const key = p.document_id
     if (!byDoc.has(key)) {
-      byDoc.set(key, { doc, byType: new Map(), duplicates: [] })
+      byDoc.set(key, { documentId: key, doc, byType: new Map(), duplicates: [] })
     }
     const bucket = byDoc.get(key)
     if (p.status === 'duplicate') {

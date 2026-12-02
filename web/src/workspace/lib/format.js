@@ -15,6 +15,6 @@ export function formatPatientSubtitle(cancerType, stage, ageYears) {
 
 export function displayCount(n) {
   const v = Number(n) || 0
-  if (v > 9) return '9+'
+  if (v > 99) return '99+'
   return String(v)
 }
