@@ -209,7 +209,6 @@
   "review.upload.unsupported": "Unsupported file type",
   "review.upload.failed": "Upload failed",
   "review.upload.blocked": "This report wasn't saved because an identifier could not be removed safely. Remove or cover patient identifiers and upload again.",
-  "review.upload.resultProcessed": "{{facts}} facts found · {{needs}} need a look · {{conflicts}} conflict",
   "review.upload.reviewNow": "Review now",
   "review.filter.all": "All",
   "review.filter.needs": "Needs a look",
@@ -434,5 +433,10 @@
   "trials.access.empty.drug identity could not be resolved": "This drug name isn't recognised in the evidence graph. Check the spelling or try the generic name.",
   "trials.access.unreviewed": "Not yet reviewed by regulatory affairs — verify with the source",
   "trials.access.precedent.theoretical": "Route exists in the rules; no recorded precedent",
-  "trials.access.precedent.granted_before": "Granted before for this drug"
+  "trials.access.precedent.granted_before": "Granted before for this drug",
+  "review.upload.resultOne": "1 fact to review",
+  "review.upload.resultMany": "{{facts}} facts to review",
+  "review.upload.resultConflicts": "{{conflicts}} in conflict",
+  "review.upload.queued": "Waiting — reports are read one at a time on this computer.",
+  "review.upload.partialModel": "Part of this report was read without the image model (it wasn't available). Check the facts against the page before accepting."
 }

@@ -21,7 +21,7 @@ curl -s http://127.0.0.1:8178/ >/dev/null 2>&1 && ok "whisper-server on :8178" |
 curl -s http://127.0.0.1:11434/api/tags >/dev/null && ok "Ollama" || bad "Ollama: open the Ollama app"
 
 echo "Warming models (first load takes a few seconds each)"
-for m in "qwen2.5:7b" "qwen2.5vl:7b" "hf.co/MaziyarPanahi/BioMistral-7B-GGUF:Q4_K_M"; do
+for m in "hf.co/MaziyarPanahi/BioMistral-7B-GGUF:Q4_K_M" "qwen2.5vl:7b" "qwen2.5:7b"; do  # last one stays loaded: qwen2.5 serves text extraction, voice and Ask
   start=$(date +%s)
   curl -s http://127.0.0.1:11434/api/generate -d "{\"model\":\"$m\",\"prompt\":\"ok\",\"stream\":false,\"options\":{\"num_predict\":1}}" >/dev/null \
     && ok "$m warm ($(( $(date +%s) - start ))s)" || bad "$m did not answer"

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Panel } from '../../../components/Panel.jsx'
 import { Button } from '../../../components/Button.jsx'
 import { Alert } from '../../../components/Alert.jsx'
@@ -42,6 +42,9 @@ export function UploadPanel({
   const [vision, setVision] = useState('auto')
   const [advanced, setAdvanced] = useState(false)
   const [rows, setRows] = useState([])
+  // Reports are read one at a time: local models share one machine, and running
+  // several extractions at once made them time out or skip the vision pass.
+  const queueRef = useRef(Promise.resolve())
 
   useEffect(() => {
     if (open && initialFiles?.length) {
@@ -84,7 +87,7 @@ export function UploadPanel({
     }))
     setRows((prev) => [...prev, ...next])
     for (const row of next) {
-      processFile(row.file, row.id)
+      queueRef.current = queueRef.current.then(() => processFile(row.file, row.id))
     }
   }
 
@@ -101,8 +104,13 @@ export function UploadPanel({
   const resultSummary = (doc) => {
     const pending = doc.proposal_counts?.pending || 0
     const conflicts = doc.conflicts || 0
-    const needs = pending
-    return t('review.upload.resultProcessed', { facts: pending, needs, conflicts })
+    const facts =
+      pending === 1
+        ? t('review.upload.resultOne')
+        : t('review.upload.resultMany', { facts: pending })
+    return conflicts > 0
+      ? `${facts} · ${t('review.upload.resultConflicts', { conflicts })}`
+      : facts
   }
 
   return (
@@ -143,6 +151,9 @@ export function UploadPanel({
           <li key={row.id} className="ws-upload-row">
             <div className="ws-upload-row__name">{row.file.name}</div>
             <div className="ws-muted">{formatBytes(row.file.size)}</div>
+            {row.phase === 'queued' ? (
+              <p className="ws-muted">{t('review.upload.queued')}</p>
+            ) : null}
             {row.phase === 'uploading' || row.phase === 'processing' ? (
               <ProcessingRow startedAt={row.processingStartedAt || Date.now()} />
             ) : null}
@@ -156,6 +167,9 @@ export function UploadPanel({
             {row.result?.status === 'processed' ? (
               <div className="ws-upload-result">
                 <p>{resultSummary(row.result)}</p>
+                {String(row.result.status_detail || '').startsWith('model_unavailable') ? (
+                  <Alert level="advisory">{t('review.upload.partialModel')}</Alert>
+                ) : null}
                 <Button variant="primary" size="sm" onClick={() => onReviewNow?.()}>
                   {t('review.upload.reviewNow')}
                 </Button>
