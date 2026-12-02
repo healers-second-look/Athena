@@ -462,3 +462,10 @@ def test_apply_accepts_an_undated_fact_with_the_date_the_doctor_gave(intake_clie
         assert dated["results"][0]["status"] == "ok"
     finally:
         client.app.dependency_overrides.pop(get_review_edit_model, None)
+
+
+def test_whisper_non_speech_markers_are_dropped():
+    from secondlook.api.routes.intake import _strip_whisper_markers
+
+    assert _strip_whisper_markers(" [BLANK_AUDIO] ") == ""
+    assert _strip_whisper_markers("HER2 is 2+ [NOISE] and ECOG is 1") == "HER2 is 2+ and ECOG is 1"

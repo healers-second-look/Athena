@@ -453,5 +453,6 @@
   "case.strip.conflictOne": "1 in conflict",
   "correction.readback.dateLabel": "Date of this result (the report has none)",
   "correction.readback.dateNeeded": "Add the date for each fact above before confirming.",
-  "correction.speech.unavailable": "Speech recognition isn't available on the server right now. Type the instruction instead — your recording is kept so you can retry."
+  "correction.speech.unavailable": "Speech recognition isn't available on the server right now. Type the instruction instead — your recording is kept so you can retry.",
+  "correction.transcript.empty": "Nothing was heard. Discard and try again, or tap Edit to type it."
 }

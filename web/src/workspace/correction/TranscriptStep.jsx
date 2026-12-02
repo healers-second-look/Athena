@@ -21,8 +21,10 @@ export function TranscriptStep({ open, transcript, onUse, onDiscard }) {
           rows={4}
           aria-label={t('correction.transcript.editLabel')}
         />
-      ) : (
+      ) : transcript?.trim() ? (
         <p className="ws-correction-transcript">{transcript}</p>
+      ) : (
+        <p className="ws-correction-transcript ws-muted">{t('correction.transcript.empty')}</p>
       )}
       <div className="ws-correction-transcript-actions">
         <Button variant="ghost" onClick={() => setEditing((v) => !v)}>
@@ -31,7 +33,11 @@ export function TranscriptStep({ open, transcript, onUse, onDiscard }) {
         <Button variant="secondary" onClick={onDiscard}>
           {t('correction.transcript.discard')}
         </Button>
-        <Button variant="primary" onClick={() => onUse(editing ? text : current)}>
+        <Button
+          variant="primary"
+          disabled={!(editing ? text : current)?.trim()}
+          onClick={() => onUse(editing ? text : current)}
+        >
           {t('correction.transcript.use')}
         </Button>
       </div>

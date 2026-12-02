@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 import uuid
 from typing import Any
 
@@ -485,10 +486,21 @@ async def transcribe_review(
             status_code=503, detail="speech model unavailable; type the instruction instead"
         ) from exc
     return TranscribeResponse(
-        text=fix_clinical_terms(transcript.text.strip()),
+        text=fix_clinical_terms(_strip_whisper_markers(transcript.text)),
         language=transcript.language,
         duration_s=duration or transcript.duration_s,
     )
+
+
+_WHISPER_MARKER = re.compile(
+    r"\[(?:BLANK_AUDIO|MUSIC|NOISE|SILENCE|INAUDIBLE)[^\]]*\]|\((?:silence|music|noise)\)",
+    re.I,
+)
+
+
+def _strip_whisper_markers(text: str) -> str:
+    """Drop whisper.cpp non-speech markers such as [BLANK_AUDIO]."""
+    return " ".join(_WHISPER_MARKER.sub(" ", text or "").split())
 
 
 @cases_router.post("/{case_id}/review/interpret", response_model=ReviewInterpretResponse)
