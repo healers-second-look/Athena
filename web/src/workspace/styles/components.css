@@ -1172,3 +1172,13 @@
 .ws-review-tab .ws-sticky-action { bottom: calc(var(--space-5) + 96px); }
 /* Leave room so the last card is never hidden behind the docked correction bar. */
 .ws-review-tab .ws-review-queue { padding-bottom: 120px; }
+
+/* Phone widths: no horizontal overflow on the case overview, readable strip. */
+.ws-overview__grid > * { min-width: 0; }
+.ws-case-strip__compact-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--space-2); min-width: 0; }
+@media (max-width: 600px) {
+  .ws-overview { padding: var(--space-3); }
+  .ws-dl-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
+  .ws-dl-row > :nth-child(n + 3) { grid-column: 1 / -1; justify-self: start; }
+  .ws-dl-row__value { overflow-wrap: anywhere; }
+}

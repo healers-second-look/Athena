@@ -91,7 +91,7 @@
   "patients.filter.needsReview": "Needs review",
   "patients.filter.newChanges": "New changes",
   "patients.reviewCount": "{{count}} to review",
-  "patients.conflictCount": "{{count}} conflict",
+  "patients.conflictCount": "{{count}} in conflict",
   "patients.newCount": "{{count}} new",
   "patients.lastActivity": "Last activity {{when}}",
   "patients.loadMore": "Load more",
