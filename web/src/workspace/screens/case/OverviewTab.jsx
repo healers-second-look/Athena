@@ -88,7 +88,7 @@ export function OverviewTab({ caseId, summary, changes, onSeen }) {
                   <li key={c.triggering_event_id}>
                     <Icon name="change_circle" className="ws-change-list__icon" />
                     <div>
-                      <motionSpan className="ws-change-list__summary">{c.summary}</motionSpan>
+                      <span className="ws-change-list__summary">{c.summary}</span>
                       {c.at ? (
                         <time className="ws-muted ws-change-list__time" dateTime={c.at}>
                           {new Date(c.at).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}
@@ -245,8 +245,4 @@ export function OverviewTab({ caseId, summary, changes, onSeen }) {
       />
     </div>
   )
-}
-
-function motionSpan({ className, children }) {
-  return <span className={className}>{children}</span>
 }

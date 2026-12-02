@@ -48,7 +48,7 @@ export function AskRail({ children, caseId, summary }) {
       <aside className={`ws-ask-rail ${open ? 'ws-ask-rail--open' : 'ws-ask-rail--collapsed'}`}>
         {open ? (
           <>
-            <motionCapture
+            <div
               className="ws-ask-rail__sep"
               role="separator"
               aria-orientation="vertical"
@@ -56,7 +56,7 @@ export function AskRail({ children, caseId, summary }) {
                 dragging.current = true
               }}
             />
-            <motionCapture className="ws-ask-rail__body">
+            <div className="ws-ask-rail__body">
               <header className="ws-ask-rail__head">
                 <span>{t('case.askRailTitle')}</span>
                 <button type="button" className="ws-ask-rail__close" onClick={() => setOpen(false)} aria-label={t('button.close')}>
@@ -64,7 +64,7 @@ export function AskRail({ children, caseId, summary }) {
                 </button>
               </header>
               {caseId ? <AskPanel caseId={caseId} summary={summary} /> : null}
-            </motionCapture>
+            </div>
           </>
         ) : (
           <Tooltip label={t('case.askRailToggle')}>
@@ -79,14 +79,6 @@ export function AskRail({ children, caseId, summary }) {
           </Tooltip>
         )}
       </aside>
-    </div>
-  )
-}
-
-function motionCapture({ className, children, ...rest }) {
-  return (
-    <div className={className} {...rest}>
-      {children}
     </div>
   )
 }

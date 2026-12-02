@@ -288,12 +288,8 @@ export function SourceViewer({ document: doc, proposal, onSourceViewed }) {
   ]
 
   return (
-    <motionSection className="ws-source-viewer">
+    <section className="ws-source-viewer">
       <Tabs key={proposal?.id} tabs={tabs} defaultId="text" />
-    </motionSection>
+    </section>
   )
-}
-
-function motionSection({ className, children }) {
-  return <section className={className}>{children}</section>
 }
