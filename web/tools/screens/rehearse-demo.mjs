@@ -148,12 +148,11 @@ await step('accept PIK3CA E542K (asks for the date)', async () => {
   await card.getByRole('heading').click()
   await page.waitForTimeout(1500)
   await card.getByRole('button', { name: 'Accept' }).click()
-  const dialog = page.getByText('Clinical date required')
-  if (await dialog.isVisible({ timeout: 3000 }).catch(() => false)) {
-    await page.locator('input[type=date]').last().fill('2026-11-18')
-    await page.getByRole('button', { name: 'Save date and accept' }).click()
-  }
-  await page.waitForTimeout(7000)
+  // The variant file has no date, so the date dialog opens straight away.
+  await page.getByText('Clinical date required').waitFor({ timeout: 5000 })
+  await page.locator('[role=dialog] input[type=date]').fill('2026-11-18')
+  await page.getByRole('button', { name: 'Save date and accept' }).click()
+  await page.waitForTimeout(3000)
 })
 
 await step('overview after review', async () => {
