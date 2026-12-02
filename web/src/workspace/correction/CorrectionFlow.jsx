@@ -87,8 +87,8 @@ export function CorrectionFlow({
   }, [interpreting, interpretStarted])
 
   const proposalIds = useMemo(
-    () => proposalIdsForInterpret(filteredProposals, selectedId),
-    [filteredProposals, selectedId],
+    () => proposalIdsForInterpret(filteredProposals, selectedId, proposals),
+    [filteredProposals, proposals, selectedId],
   )
 
   const runInterpret = useCallback(

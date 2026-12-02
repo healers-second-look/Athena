@@ -1,7 +1,14 @@
 const MAX_IDS = 50
 
-export function proposalIdsForInterpret(filtered, selectedId) {
-  const list = filtered || []
+const PENDING = new Set(['pending', 'edited'])
+
+/**
+ * Facts a correction may act on: the pending ones in view, or every pending
+ * fact when the current filter shows none (e.g. "Ready" right after a bulk accept).
+ */
+export function proposalIdsForInterpret(filtered, selectedId, all = []) {
+  const inView = (filtered || []).filter((p) => !p.status || PENDING.has(p.status))
+  const list = inView.length ? inView : (all || []).filter((p) => !p.status || PENDING.has(p.status))
   if (list.length <= MAX_IDS) return list.map((p) => p.id)
   const docId = list.find((p) => p.id === selectedId)?.document_id
   const sameDoc = docId ? list.filter((p) => p.document_id === docId) : list

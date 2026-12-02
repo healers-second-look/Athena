@@ -72,3 +72,14 @@ vi.mock('../data/useResource.js', () => ({
   applyReviewPlan: vi.fn(),
   transcribeReviewAudio: vi.fn(),
 }))
+describe('proposalIdsForInterpret scope', () => {
+  it('falls back to every pending fact when the filtered view is empty', () => {
+    const all = [
+      { id: 'a', status: 'pending' },
+      { id: 'b', status: 'accepted' },
+      { id: 'c', status: 'pending' },
+    ]
+    expect(proposalIdsForInterpret([], null, all)).toEqual(['a', 'c'])
+    expect(proposalIdsForInterpret([all[0]], null, all)).toEqual(['a'])
+  })
+})
