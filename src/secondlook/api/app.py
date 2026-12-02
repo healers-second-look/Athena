@@ -17,6 +17,7 @@ from secondlook.api.routes import intake as intake_routes
 from secondlook.api.routes import study as study_routes
 from secondlook.api.routes import timeline as timeline_routes
 from secondlook.api.routes import workspace as workspace_routes
+from secondlook.api.static_spa import mount_workspace_spa
 from secondlook.staff.sessions import CSRF_HEADER
 
 DEFAULT_BIND_HOST = "127.0.0.1"
@@ -93,6 +94,7 @@ def create_app() -> FastAPI:
             stacklevel=2,
         )
         app.include_router(study_routes.router)
+    mount_workspace_spa(app)
     return app
 
 

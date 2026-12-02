@@ -1,0 +1,143 @@
+:root {
+  --sage: #6b7f6a;
+  --sage-dark: #4f5f4e;
+  --parchment: #f7f3ea;
+  --ink: #1f2420;
+  --muted: #5c635c;
+  --card: #fffcf6;
+  --error: #8b3a2f;
+  --radius: 12px;
+  font-family: Inter, system-ui, -apple-system, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: linear-gradient(165deg, var(--parchment) 0%, #ebe4d6 100%);
+  color: var(--ink);
+}
+
+.shell {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: max(2.5rem, env(safe-area-inset-top)) 1.25rem 2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.brand {
+  text-align: center;
+  user-select: none;
+}
+
+.mark {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 0.75rem;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #8fa38d, var(--sage));
+  box-shadow: 0 4px 14px rgba(79, 95, 78, 0.25);
+  position: relative;
+}
+
+.mark::after {
+  content: "";
+  position: absolute;
+  inset: 18px 14px 14px 22px;
+  border: 3px solid rgba(255, 255, 255, 0.85);
+  border-radius: 0 60% 0 60%;
+  transform: rotate(-25deg);
+}
+
+h1 {
+  font-family: Newsreader, Georgia, serif;
+  font-weight: 500;
+  font-size: 2rem;
+  margin: 0;
+  letter-spacing: 0.02em;
+}
+
+.tagline {
+  margin: 0.25rem 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid rgba(107, 127, 106, 0.25);
+  border-radius: var(--radius);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  box-shadow: 0 8px 24px rgba(31, 36, 32, 0.06);
+}
+
+label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+input[type="url"] {
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid #c9cfc8;
+  border-radius: 8px;
+  font-size: 1rem;
+  background: #fff;
+}
+
+input:focus-visible {
+  outline: 2px solid var(--sage);
+  outline-offset: 1px;
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.hint code {
+  font-size: 0.76rem;
+}
+
+button[type="submit"] {
+  margin-top: 0.25rem;
+  padding: 0.75rem 1rem;
+  border: none;
+  border-radius: 8px;
+  background: var(--sage-dark);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button[type="submit"]:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+button[type="submit"]:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.status {
+  min-height: 1.25rem;
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.status.error {
+  color: var(--error);
+}

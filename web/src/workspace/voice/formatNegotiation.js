@@ -1,5 +1,7 @@
 /** Prefer opus webm/ogg, then mp4 for Safari. */
 
+import { isNativeVoiceAvailable } from './nativeVoiceEnv.js'
+
 const CANDIDATES = [
   'audio/webm;codecs=opus',
   'audio/webm',
@@ -18,9 +20,15 @@ export function negotiateRecordingMime(MediaRecorderCtor = globalThis.MediaRecor
 }
 
 export function voiceSupported(env = globalThis) {
+  if (isNativeVoiceAvailable(env)) return true
   return Boolean(
     env.navigator?.mediaDevices?.getUserMedia &&
       env.MediaRecorder &&
       negotiateRecordingMime(env.MediaRecorder),
   )
+}
+
+export function negotiateRecordingMimeForEnv(env = globalThis) {
+  if (isNativeVoiceAvailable(env)) return 'audio/aac'
+  return negotiateRecordingMime(env.MediaRecorder)
 }
