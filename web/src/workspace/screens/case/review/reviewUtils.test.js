@@ -3,6 +3,7 @@ import {
   cardShowsVerified,
   effectiveLowConfidenceFields,
   groupProposals,
+  isBulkReady,
   isLowRisk,
   scaleEvidenceBox,
 } from './reviewUtils.js'
@@ -59,5 +60,24 @@ describe('groupProposals keys', () => {
       {},
     )
     expect(groups.map((g) => g.documentId)).toEqual(['d1', 'd2'])
+  })
+})
+
+describe('isBulkReady mirrors the server rule', () => {
+  const row = (over = {}) => ({
+    status: 'pending',
+    extractor: 'structured',
+    occurred_on: '2026-11-19',
+    field_confidences: { analyte: 1, value: 1, flag: 0.6 },
+    evidence_spans: { analyte: { ref: 'row:3', verified: true } },
+    ...over,
+  })
+  it('accepts an exactly-read row and ignores the computed flag', () => {
+    expect(isBulkReady(row())).toBe(true)
+  })
+  it('refuses a fuzzy-mapped analyte, a conflict, or a missing date', () => {
+    expect(isBulkReady(row({ field_confidences: { analyte: 0.7, value: 1 } }))).toBe(false)
+    expect(isBulkReady(row({ conflict: { with: ['proposal:x'], fields: ['value'] } }))).toBe(false)
+    expect(isBulkReady(row({ occurred_on: null }))).toBe(false)
   })
 })

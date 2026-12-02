@@ -65,10 +65,24 @@ export function isLowRisk(proposal) {
   return cardShowsVerified(proposal)
 }
 
+const BULK_MIN_CONFIDENCE = 0.95
+// Computed by the parser from other fields, not read from the source.
+const BULK_DERIVED_FIELDS = new Set(['flag'])
+
+/** Same rule as the server's `bulk_accept_eligible`: offer only what it will accept. */
 export function isBulkReady(proposal) {
-  if (!isLowRisk(proposal)) return false
+  if (!isPending(proposal.status)) return false
   if (proposal.extractor !== 'structured') return false
-  return isPending(proposal.status)
+  if (proposal.conflict) return false
+  const spans = proposal.evidence_spans || {}
+  if (!Object.values(spans).some((s) => s && s.verified === true)) return false
+  for (const [field, conf] of Object.entries(proposal.field_confidences || {})) {
+    if (BULK_DERIVED_FIELDS.has(field)) continue
+    if (conf < BULK_MIN_CONFIDENCE) return false
+    const span = spans[field]
+    if (span && span.verified !== true) return false
+  }
+  return proposal.occurred_on != null
 }
 
 export function proposalHeadline(proposal) {

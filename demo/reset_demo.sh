@@ -41,5 +41,6 @@ if curl -s http://localhost:8000/api/auth/me >/dev/null 2>&1; then
   ATHENA_API_KEY="${ATHENA_API_KEY:-demo-service-key}" ATHENA_DATABASE_URL="$DB_URL" \
     "$VENV_PY" demo/seed_background.py --base-url http://localhost:8000 --doctor-email "$EMAIL"
 else
-  echo "API not running yet: start demo/run_demo_api.sh, then re-run this script to seed patients"
+  echo "API not running yet. Start demo/run_demo_api.sh, then seed the two background patients with:"
+  echo "  ATHENA_API_KEY=demo-service-key ATHENA_DATABASE_URL=$DB_URL $VENV_PY demo/seed_background.py --base-url http://localhost:8000 --doctor-email $EMAIL"
 fi

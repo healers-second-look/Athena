@@ -26,6 +26,8 @@ from secondlook.query.recent_changes import get_recent_changes
 _LOGGER = logging.getLogger(__name__)
 _LOW_CONFIDENCE = 0.7
 _BULK_MIN_CONFIDENCE = 0.95
+#: Computed by the parser from other fields, not read from the source.
+_BULK_DERIVED_FIELDS = frozenset({"flag"})
 
 
 def low_confidence_fields(proposal: ProposedEvent) -> list[str]:
@@ -167,17 +169,31 @@ def merged_payload_validated(
 
 
 def bulk_accept_eligible(proposal: ProposedEvent) -> str | None:
+    """Why a proposal can't be accepted in bulk, or None when it can.
+
+    Bulk accept is only for structured rows the parser read exactly: the row (or
+    FHIR resource) reference must be verified, every stated field must be at or
+    above the bulk confidence bar, and there must be a clinical date. Fields the
+    parser computes rather than reads (the high/low lab flag) don't count against
+    it. One verified row reference covers the row's fields; a field with its own
+    span must be verified too. Mirrored in web `reviewUtils.isBulkReady`.
+    """
     if proposal.status != "pending":
         return f"status={proposal.status}"
     if proposal.extractor != "structured":
         return "extractor_not_structured"
     if proposal.conflict:
         return "has_conflict"
+    spans = proposal.evidence_spans or {}
+    if not any(isinstance(s, dict) and s.get("verified") for s in spans.values()):
+        return "unverified"
     for field, conf in (proposal.field_confidences or {}).items():
+        if field in _BULK_DERIVED_FIELDS:
+            continue
         if conf < _BULK_MIN_CONFIDENCE:
             return f"low_confidence:{field}"
-        span = (proposal.evidence_spans or {}).get(field) or {}
-        if not span.get("verified"):
+        span = spans.get(field)
+        if isinstance(span, dict) and not span.get("verified"):
             return f"unverified:{field}"
     if proposal.occurred_on is None:
         return "no_clinical_date"

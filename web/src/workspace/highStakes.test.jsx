@@ -51,6 +51,7 @@ const verifiedStructured = {
   evidence_spans: { analyte: { verified: true, ref: 'r1' }, value: { verified: true, ref: 'r1' } },
   extractor: 'structured',
   status: 'pending',
+  occurred_on: '2026-11-19',
 }
 
 const unverified = {
