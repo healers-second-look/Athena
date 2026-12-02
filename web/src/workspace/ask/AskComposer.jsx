@@ -11,6 +11,8 @@ export function AskComposer({
   pending,
   suggestions = [],
   onSuggestion,
+  label,
+  placeholder,
 }) {
   const ref = useRef(null)
   const remain = ASK_QUESTION_MAX - (value?.length || 0)
@@ -41,7 +43,7 @@ export function AskComposer({
         </div>
       ) : null}
       <label className="ws-ask-composer__label" htmlFor="ws-ask-input">
-        {t('ask.composer.label')}
+        {label || t('ask.composer.label')}
       </label>
       <textarea
         id="ws-ask-input"
@@ -52,7 +54,7 @@ export function AskComposer({
         onChange={(e) => onChange(e.target.value)}
         disabled={pending}
         maxLength={ASK_QUESTION_MAX + 50}
-        placeholder={t('ask.composer.placeholder')}
+        placeholder={placeholder || t('ask.composer.placeholder')}
       />
       <div className="ws-ask-composer__row">
         <span className={`ws-ask-composer__count ${over ? 'ws-ask-composer__count--over' : ''}`} aria-live="polite">

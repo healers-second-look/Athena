@@ -14,6 +14,7 @@ vi.mock('../auth/AuthProvider.jsx', () => ({
 }))
 
 const askAthena = vi.fn()
+const askGeneral = vi.fn()
 const useThreads = vi.fn()
 const useThread = vi.fn()
 const useTrials = vi.fn()
@@ -24,6 +25,7 @@ vi.mock('../data/useResource.js', async (importOriginal) => {
   return {
     ...actual,
     askAthena: (...args) => askAthena(...args),
+    askGeneral: (...args) => askGeneral(...args),
     useThreads: (...args) => useThreads(...args),
     useThread: (...args) => useThread(...args),
     useTrials: (...args) => useTrials(...args),
@@ -172,5 +174,39 @@ describe('trials tab', () => {
     wrap(<TrialsTab caseId="c1" summary={summary} />)
     expect(screen.getByRole('link', { name: 'NCT0123' })).toBeTruthy()
     expect(screen.getByText('Trial A')).toBeTruthy()
+  })
+})
+
+describe('General question mode', () => {
+  beforeEach(() => {
+    useThreads.mockReturnValue({ data: { items: [] }, revalidate: vi.fn() })
+    useThread.mockReturnValue({ data: null, revalidate: vi.fn() })
+    askGeneral.mockReset()
+    askAthena.mockReset()
+  })
+
+  it('switches to general mode, sends only the typed question and shows a cited answer', async () => {
+    askGeneral.mockResolvedValue({
+      pubmed_query: 'HER2-low AND breast',
+      turn: {
+        claims: [{ text: 'HER2-low is IHC 1+ or 2+/ISH-negative.', source_ids: ['pubmed:111'] }],
+        dropped: [],
+        refusal: null,
+        sources: { 'pubmed:111': { kind: 'paper', title: 'HER2-low review', citation_url: 'https://pubmed.ncbi.nlm.nih.gov/111/' } },
+        trace_id: 'abc',
+      },
+    })
+    wrap(<AskPanel caseId="case-1" summary={summary} />)
+    fireEvent.click(screen.getByRole('button', { name: 'General question' }))
+    expect(screen.getByText(/Not about this patient/)).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Your general question'), {
+      target: { value: 'What is HER2-low?' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await waitFor(() => expect(screen.getByText(/HER2-low is IHC/)).toBeTruthy())
+    expect(askGeneral).toHaveBeenCalledTimes(1)
+    expect(askGeneral.mock.calls[0][0]).toEqual({ question: 'What is HER2-low?' })
+    expect(askAthena).not.toHaveBeenCalled()
+    expect(screen.getByText(/PubMed search used: HER2-low AND breast/)).toBeTruthy()
   })
 })

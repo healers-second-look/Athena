@@ -260,3 +260,7 @@ export function useAccessPathways(drug) {
 export async function askAthena(caseId, body, opts = {}) {
   return http.post(`/api/cases/${caseId}/ask`, body, opts)
 }
+
+export async function askGeneral(body, opts = {}) {
+  return http.post('/api/research/ask', body, opts)
+}

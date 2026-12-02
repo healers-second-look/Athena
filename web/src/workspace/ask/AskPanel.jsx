@@ -9,6 +9,7 @@ import { t } from '../i18n/index.js'
 import { askAthena, useThread, useThreads } from '../data/useResource.js'
 import { AskAnswer } from './AskAnswer.jsx'
 import { AskComposer } from './AskComposer.jsx'
+import { GeneralAskPanel } from './GeneralAskPanel.jsx'
 import { useAskContext } from './AskContext.jsx'
 import {
   ASK_QUESTION_MAX,
@@ -17,7 +18,7 @@ import {
   progressLabel,
 } from './askUtils.js'
 
-export function AskPanel({ caseId, summary, fullTab = false }) {
+function CaseAskPanel({ caseId, summary, fullTab = false }) {
   const { prefill, setPrefill } = useAskContext()
   const reduced = useReducedMotion()
   const { data: threadList, revalidate: refreshThreads } = useThreads(caseId)
@@ -226,6 +227,28 @@ export function AskPanel({ caseId, summary, fullTab = false }) {
         onSuggestion={(q) => setQuestion(q)}
       />
 
+    </div>
+  )
+}
+
+export function AskPanel(props) {
+  const [mode, setMode] = useState('patient')
+  return (
+    <div className="ws-ask-modes">
+      <div className="ws-ask-mode-toggle" role="group" aria-label={t('ask.logRegion')}>
+        {['patient', 'general'].map((m) => (
+          <button
+            key={m}
+            type="button"
+            className={`ws-ask-mode-toggle__btn ${mode === m ? 'ws-ask-mode-toggle__btn--on' : ''}`}
+            aria-pressed={mode === m}
+            onClick={() => setMode(m)}
+          >
+            {t(`ask.mode.${m}`)}
+          </button>
+        ))}
+      </div>
+      {mode === 'general' ? <GeneralAskPanel fullTab={props.fullTab} /> : <CaseAskPanel {...props} />}
     </div>
   )
 }

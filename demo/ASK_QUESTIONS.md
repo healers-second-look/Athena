@@ -22,6 +22,19 @@ Then open **Trials** (NCT06982521) and, under **Access in India**, type `alpelis
 | Which drugs are supported for EGFR L858R? | Worked once, refused once. Try twice at most. |
 | What options are documented after osimertinib? | Refuses (the cited study did not name the drug). Use it as the honesty beat. |
 
+## General questions (the "General question" toggle on Ask)
+
+Not tied to any patient. Athena searches PubMed live and summarises what the papers say, with
+links. Takes 10 to 20 s and needs internet. Labelled "not verified evidence".
+
+| Question | Result when tested |
+|---|---|
+| What is HER2-low breast cancer and how is it treated? | Cited summary, 5 points, about 16 s. |
+| What is known about resistance to osimertinib in EGFR-mutant lung cancer? | Cited summary, 4 points, about 16 s. |
+| How does CYP2D6 status affect tamoxifen benefit? | Not run yet. The earlier "coffee" wording was too narrow and refused. |
+
+Don't type patient names in this box: phone and ID numbers are masked, but a free-typed name is not detected.
+
 ## The honesty beats (these are the point of the product)
 
 - **"Give me a description of this case"** is not an evidence question, so Athena says it

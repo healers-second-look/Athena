@@ -14,6 +14,7 @@ from secondlook.api.routes import auth as auth_routes
 from secondlook.api.routes import cases, findings
 from secondlook.api.routes import chat as chat_routes
 from secondlook.api.routes import intake as intake_routes
+from secondlook.api.routes import research as research_routes
 from secondlook.api.routes import study as study_routes
 from secondlook.api.routes import timeline as timeline_routes
 from secondlook.api.routes import workspace as workspace_routes
@@ -82,6 +83,7 @@ def create_app() -> FastAPI:
     app.include_router(findings.router)
     app.include_router(chat_routes.router)
     app.include_router(timeline_routes.router)
+    app.include_router(research_routes.router)
     intake_routes.include_intake_routers(app)
     workspace_routes.include_workspace_routers(app)
     if study_routes.study_enabled():
