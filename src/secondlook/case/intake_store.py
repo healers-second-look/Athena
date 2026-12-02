@@ -146,7 +146,37 @@ class IntakeStore:
                 raise ValueError(f"unknown proposal status {proposal.status!r}")
             self._session.add(proposal)
         self._session.flush()
+        self._mirror_conflicts(proposals)
         return proposals
+
+    def _mirror_conflicts(self, proposals: list[ProposedEvent]) -> None:
+        """Flag the other side of every proposal-vs-proposal conflict too.
+
+        Reconcile flags only the newer draft. Without the mirror, the older fact
+        it disagrees with looks conflict-free and could be swiped or bulk-accepted.
+        """
+        changed = False
+        for proposal in proposals:
+            conflict = proposal.conflict or {}
+            for ref in conflict.get("with", []):
+                kind, _, raw_id = str(ref).partition(":")
+                if kind != "proposal":
+                    continue
+                try:
+                    other = self._session.get(ProposedEvent, uuid.UUID(raw_id))
+                except ValueError:
+                    continue
+                if other is None or other.id == proposal.id:
+                    continue
+                existing = dict(other.conflict or {"with": [], "fields": []})
+                back_ref = f"proposal:{proposal.id}"
+                with_list = sorted({*existing.get("with", []), back_ref})
+                fields = sorted({*existing.get("fields", []), *conflict.get("fields", [])})
+                if with_list != existing.get("with") or fields != existing.get("fields"):
+                    other.conflict = {"with": with_list, "fields": fields}
+                    changed = True
+        if changed:
+            self._session.flush()
 
     def list_proposals(
         self, case_id: uuid.UUID, *, status: str | None = None

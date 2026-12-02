@@ -162,3 +162,36 @@ def test_accept_defaults_to_the_proposals_clinical_date(session):
     assert event.occurred_at == datetime(2026, 2, 11, tzinfo=UTC)
     with pytest.raises(ValueError, match="no clinical date"):
         intake.accept(undated.id)
+
+
+def test_conflict_is_mirrored_onto_the_earlier_proposal(session):
+    store = CaseStore(session)
+    intake = IntakeStore(session, store)
+    case = store.create_case(label="Intake mirror", cancer_type="breast cancer")
+    doc = intake.add_source_document(
+        case.id, kind="text", content_sha256="sha-mirror", deid_version="v1", redaction_counts={}
+    )
+
+    def _proposal(value: str, conflict: dict | None = None) -> ProposedEvent:
+        return ProposedEvent(
+            id=uuid.uuid4(),
+            case_id=case.id,
+            document_id=doc.id,
+            event_type="BIOMARKER_MEASURED",
+            payload={"name": "HER2", "value": value},
+            field_confidences={"value": 1.0},
+            evidence_spans={},
+            extractor="structured",
+            generator_version="test/1",
+            status="pending",
+            conflict=conflict,
+            created_at=datetime.now(UTC),
+        )
+
+    earlier = intake.add_proposals([_proposal("1+")])[0]
+    assert earlier.conflict is None
+    later = intake.add_proposals(
+        [_proposal("2+", {"with": [f"proposal:{earlier.id}"], "fields": ["value"]})]
+    )[0]
+    session.refresh(earlier)
+    assert earlier.conflict == {"with": [f"proposal:{later.id}"], "fields": ["value"]}
