@@ -92,8 +92,13 @@ def persist_review_page_images(
     data: bytes,
     raw: RawDocument,
     known_identifiers: tuple[str, ...] = (),
+    collect_words: dict[int, tuple[Word, ...]] | None = None,
 ) -> dict[str, int]:
-    """Render, mask, and store page images. Returns refusal reason counts."""
+    """Render, mask, and store page images. Returns refusal reason counts.
+
+    `collect_words`, when given, receives the OCR words of each *stored* page in the
+    200 dpi coordinate space the evidence boxes use.
+    """
     if not hasattr(session, "get") or not hasattr(session, "add"):
         return {}
     if raw.kind == "text":
@@ -167,6 +172,18 @@ def persist_review_page_images(
                 )
             )
         session.flush()
+        if collect_words is not None:
+            ratio = EVIDENCE_RENDER_DPI / float(STORE_DPI)
+            collect_words[page.number] = tuple(
+                Word(
+                    text=w.text,
+                    start=w.start,
+                    end=w.end,
+                    box=tuple(c * ratio for c in w.box),  # type: ignore[arg-type]
+                    conf=w.conf,
+                )
+                for w in words
+            )
 
     return refusals
 

@@ -31,6 +31,7 @@ from secondlook.ingest.repos import EventsRepo, IntakeRepo, pending_proposals_fo
 from secondlook.ingest.structured.labs import parse_lab_csv, parse_lab_json
 from secondlook.ingest.structured.ngs_json import parse_ngs_json
 from secondlook.ingest.structured.vcf import parse_vcf
+from secondlook.ingest.text_boxes import attach_text_boxes
 from secondlook.ingest.vision import extract_from_images
 from secondlook.llm.base import ChatModel, ModelCapabilityError
 from secondlook.llm.routing import get_model_for_task
@@ -504,13 +505,16 @@ def ingest_document(
                 document_type=document_type,
             )
 
+            stored_words: dict = {}
             page_refusals = persist_review_page_images(
                 session,
                 doc.id,
                 data=data,
                 raw=raw,
                 known_identifiers=known_identifiers,
+                collect_words=stored_words,
             )
+            attach_text_boxes(drafts, str(deid_result.text), stored_words, scale=1.0)
             if page_refusals:
                 intake_store.set_page_image_refusals(doc.id, page_refusals)
 

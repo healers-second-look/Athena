@@ -15,7 +15,7 @@ from secondlook.agent.strategies import (
 )
 from secondlook.agent.tools import default_tools
 from secondlook.agent.tools.base import Tool, ToolContext
-from secondlook.agent.verify import DroppedClaim, verify_claims
+from secondlook.agent.verify import DroppedClaim, check_claim_support, verify_claims
 from secondlook.llm.base import ChatModel
 from secondlook.llm.trace import current_trace, set_attributes, span, start_trace
 from secondlook.llm.types import Usage
@@ -144,6 +144,8 @@ def _run_agent_body(
             return _refusal_result(run, limits, trace_id, "model_protocol_error", notes)
 
         kept, dropped = verify_claims(parsed.claims, run.allowed_source_ids)
+        kept, unsupported = check_claim_support(kept, run.source_items)
+        dropped = (*dropped, *unsupported)
         if self_check and kept:
             kept, check_notes = run_self_check(model, kept, run.source_items, budget=limits)
             notes.extend(check_notes)
