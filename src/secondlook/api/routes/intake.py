@@ -476,7 +476,14 @@ async def transcribe_review(
         if "exceeds" in message:
             raise HTTPException(status_code=413, detail=message) from exc
         raise HTTPException(status_code=415, detail=message) from exc
-    transcript = speech_model.transcribe(wav, media_type="audio/wav")
+    try:
+        transcript = speech_model.transcribe(wav, media_type="audio/wav")
+    except LLMClientError as exc:
+        # The speech model (e.g. a local whisper-server) is down or failed: say
+        # so, rather than an unhandled 500 the app reads as "no connection".
+        raise HTTPException(
+            status_code=503, detail="speech model unavailable; type the instruction instead"
+        ) from exc
     return TranscribeResponse(
         text=fix_clinical_terms(transcript.text.strip()),
         language=transcript.language,

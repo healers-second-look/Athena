@@ -311,7 +311,7 @@
   "correction.fab": "Correct by voice or text",
   "correction.mic.hold": "Hold to talk",
   "correction.mic.recording": "Recording {{time}}",
-  "correction.mic.denied": "Microphone access is blocked. Enable the mic in your browser settings, then try again.",
+  "correction.mic.denied": "Microphone access is blocked. Allow the microphone for Athena (browser or phone settings), then try again.",
   "correction.mic.unsupported": "Voice isn't supported in this browser — type instead.",
   "correction.mic.none": "No microphone was found on this device.",
   "correction.mic.started": "Recording started",
@@ -452,5 +452,6 @@
   "review.upload.idKind.DATE": "date",
   "case.strip.conflictOne": "1 in conflict",
   "correction.readback.dateLabel": "Date of this result (the report has none)",
-  "correction.readback.dateNeeded": "Add the date for each fact above before confirming."
+  "correction.readback.dateNeeded": "Add the date for each fact above before confirming.",
+  "correction.speech.unavailable": "Speech recognition isn't available on the server right now. Type the instruction instead — your recording is kept so you can retry."
 }

@@ -143,7 +143,13 @@ export function CorrectionFlow({
         setPendingBlob(null)
       } catch (err) {
         voice.dispatch({ type: 'UPLOAD_FAIL', pendingRetry: { kind: 'voice', blob } })
-        setFlowAlert({ level: 'warning', text: t('correction.network.retry') })
+        // 503: the server is up but its speech model isn't. Don't call that a
+        // connection problem; point to typing, which still works.
+        const speechDown = err?.status === 503
+        setFlowAlert({
+          level: speechDown ? 'caution' : 'warning',
+          text: t(speechDown ? 'correction.speech.unavailable' : 'correction.network.retry'),
+        })
       } finally {
         setLiveMessage('')
         voice.dispatch({ type: 'UPLOAD_OK' })
