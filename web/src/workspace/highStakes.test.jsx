@@ -193,8 +193,9 @@ describe('rule 5 — read-back before apply', () => {
     await waitFor(() => expect(api.interpretReview).toHaveBeenCalled())
     expect(api.applyReviewPlan).not.toHaveBeenCalled()
     await waitFor(() => screen.getByText(/Confirm these changes/i))
-    fireEvent.click(screen.getByRole('button', { name: /Confirm.*changes/i }))
-    fireEvent.click(screen.getByRole('button', { name: /^Confirm$/i }))
+    expect(api.applyReviewPlan).not.toHaveBeenCalled()
+    // The read-back is the second step: confirming it applies, with no further generic dialog.
+    fireEvent.click(screen.getByRole('button', { name: /Confirm.*change/i }))
     await waitFor(() => expect(api.applyReviewPlan).toHaveBeenCalled())
   })
 

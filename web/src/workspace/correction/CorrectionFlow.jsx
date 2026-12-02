@@ -38,6 +38,9 @@ export function CorrectionFlow({
   const [inputMode, setInputMode] = useState('typed')
   const [instruction, setInstruction] = useState('')
   const [plan, setPlan] = useState(null)
+  const [acceptDates, setAcceptDates] = useState({})
+  // A new plan starts with no dates filled in.
+  useEffect(() => setAcceptDates({}), [plan])
   const [safetyDrops, setSafetyDrops] = useState([])
   const [selection, setSelection] = useState(() => new Set())
   const [readBackOpen, setReadBackOpen] = useState(false)
@@ -199,7 +202,11 @@ export function CorrectionFlow({
     const filtered = filterPlanBySelection(plan, selection)
     setApplying(true)
     try {
-      const res = await applyReviewPlan(caseId, { plan: filtered, input_mode: inputMode })
+      const accept_dates = {}
+      for (const a of filtered.accept || []) {
+        if (acceptDates[a.proposal_id]) accept_dates[a.proposal_id] = `${acceptDates[a.proposal_id]}T00:00:00Z`
+      }
+      const res = await applyReviewPlan(caseId, { plan: filtered, input_mode: inputMode, accept_dates })
       const errors = (res.results || []).filter((r) => r.status !== 'ok')
       if (errors.length) {
         toast(t('correction.apply.partial', { count: errors.length }), { level: 'warning' })
@@ -224,7 +231,7 @@ export function CorrectionFlow({
     } finally {
       setApplying(false)
     }
-  }, [caseId, instruction, inputMode, onApplied, plan, runInterpret, selection, toast])
+  }, [acceptDates, caseId, instruction, inputMode, onApplied, plan, runInterpret, selection, toast])
 
   const retry = useCallback(() => {
     const pr = voice.state.pendingRetry
@@ -310,6 +317,8 @@ export function CorrectionFlow({
         proposalsById={proposalsById}
         onToggle={toggleRow}
         onConfirm={confirmApply}
+        acceptDates={acceptDates}
+        onAcceptDate={(pid, value) => setAcceptDates((prev) => ({ ...prev, [pid]: value }))}
         onTryAgain={() => {
           setReadBackOpen(false)
           setPlan(null)

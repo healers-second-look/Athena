@@ -60,3 +60,67 @@ describe('ReadBackSheet', () => {
     expect(confirm).toBeTruthy()
   })
 })
+describe('ReadBackSheet dates for undated facts', () => {
+  beforeEach(() => {
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      value: vi.fn().mockImplementation(() => ({
+        matches: false,
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+      })),
+    })
+  })
+
+  const acceptPlan = {
+    plan_token: 't',
+    proposal_ids: ['k1'],
+    edits: [],
+    accept: [{ proposal_id: 'k1' }],
+    reject: [],
+    new: [],
+    unclear: null,
+    drops: [],
+  }
+  const proposals = {
+    k1: { id: 'k1', event_type: 'BIOMARKER_MEASURED', payload: { name: 'Ki-67', value: '25%' } },
+  }
+
+  it('asks for a date and keeps Confirm off until one is given', () => {
+    const onConfirm = vi.fn()
+    const { rerender } = render(
+      <ThemeProvider>
+        <ReadBackSheet
+          open
+          onClose={vi.fn()}
+          plan={acceptPlan}
+          selection={new Set(['accept:k1'])}
+          proposalsById={proposals}
+          onToggle={vi.fn()}
+          onConfirm={onConfirm}
+          acceptDates={{}}
+          onAcceptDate={vi.fn()}
+        />
+      </ThemeProvider>,
+    )
+    expect(screen.getByText(/Date of this result/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Confirm/ })).toBeDisabled()
+    rerender(
+      <ThemeProvider>
+        <ReadBackSheet
+          open
+          onClose={vi.fn()}
+          plan={acceptPlan}
+          selection={new Set(['accept:k1'])}
+          proposalsById={proposals}
+          onToggle={vi.fn()}
+          onConfirm={onConfirm}
+          acceptDates={{ k1: '2023-03-16' }}
+          onAcceptDate={vi.fn()}
+        />
+      </ThemeProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: /Confirm/ }))
+    expect(onConfirm).toHaveBeenCalled()
+  })
+})

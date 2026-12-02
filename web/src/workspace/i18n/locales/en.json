@@ -450,5 +450,7 @@
   "review.upload.idKind.CLINICIAN": "clinician name",
   "review.upload.idKind.EMAIL": "email",
   "review.upload.idKind.DATE": "date",
-  "case.strip.conflictOne": "1 in conflict"
+  "case.strip.conflictOne": "1 in conflict",
+  "correction.readback.dateLabel": "Date of this result (the report has none)",
+  "correction.readback.dateNeeded": "Add the date for each fact above before confirming."
 }

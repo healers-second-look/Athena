@@ -36,14 +36,37 @@ function EditRow({ edit, checked, onChange, proposalsById }) {
   )
 }
 
-function AcceptRow({ item, checked, onChange, proposalsById }) {
+export function needsDate(proposal) {
+  return Boolean(proposal) && !proposal.occurred_on
+}
+
+function todayIso() {
+  return new Date().toISOString().slice(0, 10)
+}
+
+function AcceptRow({ item, checked, onChange, proposalsById, date, onDate }) {
   const proposal = proposalsById[item.proposal_id]
   const headline = proposal ? proposalHeadline(proposal) : item.proposal_id
+  const askDate = checked && needsDate(proposal)
   return (
-    <label className="ws-readback-row">
-      <input type="checkbox" checked={checked} onChange={onChange} />
-      <span>{t('correction.readback.accept', { headline })}</span>
-    </label>
+    <div className="ws-readback-item">
+      <label className="ws-readback-row">
+        <input type="checkbox" checked={checked} onChange={onChange} />
+        <span>{t('correction.readback.accept', { headline })}</span>
+      </label>
+      {askDate ? (
+        <label className="ws-field ws-readback-date">
+          <span>{t('correction.readback.dateLabel')}</span>
+          <input
+            type="date"
+            required
+            max={todayIso()}
+            value={date || ''}
+            onChange={(e) => onDate(item.proposal_id, e.target.value)}
+          />
+        </label>
+      ) : null}
+    </div>
   )
 }
 
@@ -79,6 +102,8 @@ export function ReadBackSheet({
   onConfirm,
   onTryAgain,
   applying,
+  acceptDates = {},
+  onAcceptDate = () => {},
 }) {
   const groupId = useId()
   const focusTrap = useRef(null)
@@ -93,6 +118,14 @@ export function ReadBackSheet({
 
   if (!plan) return null
   const n = selectionCount(selection, plan)
+  const today = todayIso()
+  const missingDate = (plan.accept || []).some((a) => {
+    if (!selection.has(planRowId('accept', a)) || !needsDate(proposalsById[a.proposal_id])) {
+      return false
+    }
+    const d = acceptDates[a.proposal_id]
+    return !d || d > today
+  })
 
   return (
     <Panel open={open} onClose={onClose} title={t('correction.readback.title')}>
@@ -135,6 +168,8 @@ export function ReadBackSheet({
               proposalsById={proposalsById}
               checked={selection.has(planRowId('accept', a))}
               onChange={() => onToggle(planRowId('accept', a))}
+              date={acceptDates[a.proposal_id]}
+              onDate={onAcceptDate}
             />
           ))}
           {(plan.reject || []).map((r) => (
@@ -155,6 +190,9 @@ export function ReadBackSheet({
             />
           ))}
         </div>
+        {missingDate ? (
+          <p className="ws-muted ws-readback-foot">{t('correction.readback.dateNeeded')}</p>
+        ) : null}
         <p className="ws-muted ws-readback-foot">{t('correction.readback.foot')}</p>
         <div className="ws-readback-actions">
           <Button variant="secondary" onClick={onClose} disabled={applying}>
@@ -162,8 +200,7 @@ export function ReadBackSheet({
           </Button>
           <Button
             variant="primary"
-            risk="high"
-            disabled={n === 0 || applying}
+            disabled={n === 0 || applying || missingDate}
             onClick={onConfirm}
           >
             {t('correction.readback.confirm', { count: n })}

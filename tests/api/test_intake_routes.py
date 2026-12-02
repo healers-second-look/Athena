@@ -407,3 +407,58 @@ def test_apply_revalidates_a_tampered_plan(intake_client):
         assert next(p for p in after if p["id"] == lab["id"])["payload"] == lab["payload"]
     finally:
         client.app.dependency_overrides.pop(get_review_edit_model, None)
+
+
+@pytest.mark.integration
+def test_apply_accepts_an_undated_fact_with_the_date_the_doctor_gave(intake_client):
+    import uuid
+    from datetime import UTC, datetime
+
+    from secondlook.case.models import ProposedEvent
+
+    client, store, session = intake_client
+    case = store.create_case(label="Dated accept", cancer_type="Breast")
+    intake = IntakeStore(session, store)
+    doc = intake.add_source_document(
+        case.id, kind="text", content_sha256="sha-dated", deid_version="v1", redaction_counts={}
+    )
+    proposal = ProposedEvent(
+        id=uuid.uuid4(),
+        case_id=case.id,
+        document_id=doc.id,
+        event_type="BIOMARKER_MEASURED",
+        payload={"name": "Ki-67", "value": "25%"},
+        field_confidences={"value": 1.0},
+        evidence_spans={},
+        extractor="llm_text",
+        generator_version="test/1",
+        status="pending",
+        created_at=datetime.now(UTC),
+    )
+    intake.add_proposals([proposal])
+    session.commit()
+    pid = str(proposal.id)
+    payload = json.dumps({"edits": [], "accept": [pid], "reject": [], "new": [], "unclear": None})
+    model = FakeChatModel([lambda *_a, **_k: ModelResponse(text=payload, model="mock")])
+    client.app.dependency_overrides[get_review_edit_model] = lambda: model
+    try:
+        plan = client.post(
+            f"/api/cases/{case.id}/review/interpret",
+            json={"instruction": "accept Ki-67", "proposal_ids": [pid], "input_mode": "typed"},
+        ).json()["plan"]
+        undated = client.post(
+            f"/api/cases/{case.id}/review/apply", json={"plan": plan, "input_mode": "typed"}
+        ).json()
+        assert undated["results"][0]["status"] == "error"
+        future = client.post(
+            f"/api/cases/{case.id}/review/apply",
+            json={"plan": plan, "accept_dates": {pid: "2999-01-01T00:00:00Z"}},
+        )
+        assert future.status_code == 422
+        dated = client.post(
+            f"/api/cases/{case.id}/review/apply",
+            json={"plan": plan, "accept_dates": {pid: "2023-03-16T00:00:00Z"}},
+        ).json()
+        assert dated["results"][0]["status"] == "ok"
+    finally:
+        client.app.dependency_overrides.pop(get_review_edit_model, None)

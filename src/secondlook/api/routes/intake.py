@@ -613,7 +613,7 @@ def apply_review(
                 store,
                 case.id,
                 pid,
-                occurred_at=None,
+                occurred_at=body.accept_dates.get(item.proposal_id),
                 graph=graph,
                 recorded_by=recorded_by(principal),
             )

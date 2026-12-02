@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -259,6 +259,19 @@ class ReviewInterpretResponse(BaseModel):
 class ReviewApplyRequest(BaseModel):
     plan: InterpretationPlan
     input_mode: str = "typed"
+    #: Clinical date the doctor gave for an accepted fact that has none
+    #: (proposal id -> date). Same rule as a single accept: required, not future.
+    accept_dates: dict[str, datetime] = Field(default_factory=dict)
+
+    @field_validator("accept_dates")
+    @classmethod
+    def dates_not_in_future(cls, value: dict[str, datetime]) -> dict[str, datetime]:
+        now = datetime.now(UTC)
+        for pid, when in value.items():
+            aware = when if when.tzinfo else when.replace(tzinfo=UTC)
+            if aware > now:
+                raise ValueError(f"date for {pid} is in the future")
+        return value
 
     @field_validator("input_mode")
     @classmethod
