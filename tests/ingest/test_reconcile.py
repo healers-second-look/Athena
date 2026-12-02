@@ -277,3 +277,14 @@ def test_within_batch_partial_restatement_keeps_the_fuller_draft():
     result = reconcile([narrative, coded], existing_events=[], pending_proposals=[])
     assert len(result.drafts) == 1
     assert result.drafts[0].draft.payload["measured_on"] == "2026-11-21"
+
+
+def test_assay_label_alone_is_not_a_conflict():
+    known = _known_proposal(
+        "ALTERATION_OBSERVED",
+        {"gene": "PIK3CA", "variant": "E542K", "assay": "NGS (VCF)", "vaf": 0.18},
+    )
+    draft = _draft("ALTERATION_OBSERVED", {"gene": "PIK3CA", "variant": "E542K", "assay": "NGS"})
+    result = reconcile([draft], existing_events=[], pending_proposals=[known])
+    assert result.conflict_count == 0
+    assert result.drafts[0].status == "duplicate"

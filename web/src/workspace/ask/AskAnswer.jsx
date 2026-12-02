@@ -52,7 +52,7 @@ function RemovedFooter({ claims, dropped, droppedCount }) {
   return (
     <footer className="ws-ask-removed">
       <p className="ws-muted">
-        {t('ask.footer.summary', { shown, removed })}
+        {t(shown === 1 ? 'ask.footer.summaryOne' : 'ask.footer.summary', { shown, removed })}
       </p>
       {dropped?.length ? (
         <Button variant="ghost" className="ws-btn--sm" onClick={() => setOpen((v) => !v)}>

@@ -193,6 +193,11 @@ def _payloads_match(a: dict[str, Any], b: dict[str, Any]) -> bool:
     return all(field_values_equal(a.get(k), b.get(k)) for k in keys)
 
 
+#: Fields that describe how a fact was measured rather than the fact itself
+#: ("NGS" vs "NGS (VCF)"). A difference in these alone is not a disagreement.
+_DESCRIPTIVE_FIELDS = frozenset({"assay"})
+
+
 def _has_value(value: Any) -> bool:
     return value not in (None, "", [], {})
 
@@ -202,7 +207,7 @@ def _covers(other: dict[str, Any], draft: dict[str, Any]) -> bool:
     return all(
         field_values_equal(value, other.get(key))
         for key, value in draft.items()
-        if _has_value(value)
+        if _has_value(value) and key not in _DESCRIPTIVE_FIELDS
     )
 
 
@@ -330,7 +335,8 @@ def reconcile(
             fields = sorted(
                 k
                 for k in set(draft.payload) | set(other_payload)
-                if _has_value(draft.payload.get(k))
+                if k not in _DESCRIPTIVE_FIELDS
+                and _has_value(draft.payload.get(k))
                 and _has_value(other_payload.get(k))
                 and not field_values_equal(draft.payload.get(k), other_payload.get(k))
             )

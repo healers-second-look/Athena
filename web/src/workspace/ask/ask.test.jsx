@@ -119,7 +119,7 @@ describe('ask workspace', () => {
         onRephrase={() => {}}
       />,
     )
-    expect(screen.getByText(/1 claims shown/)).toBeTruthy()
+    expect(screen.getByText(/1 claim shown/)).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /Show removed/i }))
     expect(screen.getByText(/Removed/)).toBeTruthy()
   })
