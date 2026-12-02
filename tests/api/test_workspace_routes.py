@@ -391,3 +391,48 @@ def test_access_pathway_country_names_map_to_iso_codes():
     assert _country_code("us") == "US"
     assert _country_code("in") == "IN"
     assert _country_code("gb") == "GB"
+
+
+@pytest.mark.integration
+def test_case_list_counts_only_real_conflicts(pg_workspace):
+    import uuid as _uuid
+
+    from secondlook.case.intake_store import IntakeStore
+    from secondlook.case.models import ProposedEvent
+
+    app, store, session = pg_workspace
+    staff = StaffStore(session)
+    doc = staff.create_account(
+        email="cc@example.com", display_name="C", role="doctor", password="ValidPassphrase9"
+    )
+    case = store.create_case(label="Conflicts", cancer_type="Breast")
+    staff.grant_case_access(case.id, doc.id, role="owner")
+    intake = IntakeStore(session, store)
+    source = intake.add_source_document(
+        case.id, kind="text", content_sha256="sha-cc", deid_version="v1", redaction_counts={}
+    )
+
+    def _proposal(value: str, conflict: dict | None) -> ProposedEvent:
+        return ProposedEvent(
+            id=_uuid.uuid4(),
+            case_id=case.id,
+            document_id=source.id,
+            event_type="BIOMARKER_MEASURED",
+            payload={"name": "Ki-67", "value": value},
+            field_confidences={},
+            evidence_spans={},
+            extractor="llm_text",
+            generator_version="test/1",
+            status="pending",
+            conflict=conflict,
+            created_at=datetime.now(UTC),
+        )
+
+    intake.add_proposals([_proposal("25%", None)])
+    intake.add_proposals([_proposal("30%", {"with": ["event:x"], "fields": ["value"]})])
+    session.commit()
+    client = TestClient(app)
+    _login(client, "cc@example.com", "ValidPassphrase9")
+    counts = client.get("/api/cases").json()["items"][0]["counts"]
+    assert counts["pending_proposals"] == 2
+    assert counts["conflicts"] == 1

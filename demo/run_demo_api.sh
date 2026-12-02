@@ -10,7 +10,7 @@ export PYTHONPATH=src
 export ATHENA_DATABASE_URL="postgresql+psycopg://athena:athena@localhost:5433/athena_demo"
 export ATHENA_API_KEY="${ATHENA_API_KEY:-demo-service-key}"
 export ATHENA_COOKIE_INSECURE=1                 # demo over plain http on localhost / LAN
-export ATHENA_CORS_ORIGINS="http://localhost:5180"
+export ATHENA_CORS_ORIGINS="http://localhost:5180,https://localhost"   # https://localhost = the Android app launcher
 export FALKORDB_HOST=localhost
 export FALKORDB_GRAPH_NAME=harness_check
 export ATHENA_PATIENT_PROJECTION=1

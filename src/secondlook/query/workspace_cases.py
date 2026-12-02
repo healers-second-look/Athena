@@ -114,7 +114,9 @@ def list_cases_for_principal(
             func.count()
             .filter(
                 ProposedEvent.status.in_(_pending_statuses()),
-                ProposedEvent.conflict.is_not(None),
+                # JSONB stores Python None as JSON null, which IS NOT NULL in SQL:
+                # count only real conflict objects.
+                func.jsonb_typeof(ProposedEvent.conflict) == "object",
             )
             .label("conflicts"),
         )
