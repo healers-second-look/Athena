@@ -1,0 +1,25 @@
+{
+  "appId": "org.athena.workspace",
+  "appName": "Athena",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true
+  },
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true,
+    "allowNavigation": [
+      "localhost",
+      "127.0.0.1",
+      "10.0.2.2",
+      "192.168.*.*",
+      "10.*.*.*",
+      "172.*.*.*"
+    ]
+  },
+  "plugins": {
+    "VoiceRecorder": {
+      "enableHaptics": false
+    }
+  }
+}

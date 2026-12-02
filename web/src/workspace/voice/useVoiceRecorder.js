@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useReducer, useRef } from 'react'
-import { negotiateRecordingMime, voiceSupported } from './formatNegotiation.js'
-import { createMediaRecorderAdapter } from './mediaRecorderAdapter.js'
+import {
+  negotiateRecordingMimeForEnv,
+  voiceSupported,
+} from './formatNegotiation.js'
+import { pickRecorderAdapter } from './pickRecorderAdapter.js'
 import {
   RECORDER_CAP_S,
   initialRecorderState,
@@ -10,7 +13,7 @@ import {
 
 export function useVoiceRecorder({ onBlobReady, adapter: adapterIn } = {}) {
   const [state, dispatch] = useReducer(recorderReducer, initialRecorderState)
-  const adapter = useRef(adapterIn || createMediaRecorderAdapter()).current
+  const adapter = useRef(adapterIn || pickRecorderAdapter()).current
   const streamRef = useRef(null)
   const recorderRef = useRef(null)
   const analyserRef = useRef(null)
@@ -39,7 +42,7 @@ export function useVoiceRecorder({ onBlobReady, adapter: adapterIn } = {}) {
       dispatch({ type: 'UNSUPPORTED' })
       return
     }
-    const mimeType = negotiateRecordingMime()
+    const mimeType = negotiateRecordingMimeForEnv()
     if (!mimeType) {
       dispatch({ type: 'UNSUPPORTED' })
       return
