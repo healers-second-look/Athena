@@ -286,13 +286,21 @@ def reconcile(
     """Normalise drafts, collapse within-batch duplicates, and flag conflicts."""
     normalised = [normalise_draft(d) for d in drafts]
 
-    # Within-batch collapse (identical key + payload).
+    # Within-batch collapse: identical key + payload, or one draft only restating
+    # part of another (e.g. the narrative and the coded entry of one FHIR export).
+    # The fuller draft is kept.
     batch_kept: list[ProposalDraft] = []
     for draft in normalised:
         key = identity_key(draft)
         duplicate_in_batch = False
-        for kept in batch_kept:
-            if identity_key(kept) == key and _payloads_match(kept.payload, draft.payload):
+        for i, kept in enumerate(batch_kept):
+            if identity_key(kept) != key:
+                continue
+            if _payloads_match(kept.payload, draft.payload) or _covers(kept.payload, draft.payload):
+                duplicate_in_batch = True
+                break
+            if _covers(draft.payload, kept.payload):
+                batch_kept[i] = draft
                 duplicate_in_batch = True
                 break
         if not duplicate_in_batch:

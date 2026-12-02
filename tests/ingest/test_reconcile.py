@@ -267,3 +267,13 @@ def test_her2_without_date_still_conflicts_on_value():
     )
     result = reconcile([draft], existing_events=[], pending_proposals=[known])
     assert result.drafts[0].draft.conflict["fields"] == ["value"]
+
+
+def test_within_batch_partial_restatement_keeps_the_fuller_draft():
+    narrative = _draft("BIOMARKER_MEASURED", {"name": "HER2", "value": "2+"})
+    coded = _draft(
+        "BIOMARKER_MEASURED", {"name": "HER2", "value": "2+", "measured_on": "2026-11-21"}
+    )
+    result = reconcile([narrative, coded], existing_events=[], pending_proposals=[])
+    assert len(result.drafts) == 1
+    assert result.drafts[0].draft.payload["measured_on"] == "2026-11-21"
