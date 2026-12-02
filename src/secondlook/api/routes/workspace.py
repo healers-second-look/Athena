@@ -216,7 +216,9 @@ def ask_athena(
             tools=default_tools(),
             ctx=ctx,
             case_id=str(case.id),
-            budget=AgentBudget(),
+            # Local 7B models often need a couple more turns than hosted ones before
+            # a verified answer; the limit still stops a looping agent.
+            budget=AgentBudget(max_steps=8, max_tool_calls=16),
             self_check=True,
         )
     _, athena = threads.append_turns(

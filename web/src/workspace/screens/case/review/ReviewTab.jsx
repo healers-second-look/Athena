@@ -177,9 +177,18 @@ export function ReviewTab({ caseId }) {
     advanceAfter(proposal.id)
   }
 
-  const handleAccept = (proposal, low) => {
-    if (low) scheduleAccept(proposal)
-    else scheduleAccept(proposal)
+  const handleAccept = (proposal) => {
+    // A fact with no clinical date can't be saved without one: ask first,
+    // instead of failing after the undo window.
+    if (!proposal.occurred_on) {
+      setDateDialogJob({
+        id: proposal.id,
+        announce: t('review.announced.accept', { headline: proposalHeadline(proposal) }),
+        toastMessage: t('review.toast.accepted', { headline: proposalHeadline(proposal) }),
+      })
+      return
+    }
+    scheduleAccept(proposal)
   }
 
   const handleReject = (proposal) => {

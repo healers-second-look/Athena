@@ -46,6 +46,12 @@ await ctx.addInitScript(() => {
   } catch {}
 })
 const page = await ctx.newPage()
+page.on('response', async (r) => {
+  if (r.status() >= 400 && r.url().includes('/api/')) {
+    console.log(`  ${r.status()} ${r.request().method()} ${r.url().split('/api/')[1]} ${(await r.text()).slice(0, 300)}`)
+    console.log(`  request: ${(r.request().postData() || '').slice(0, 300)}`)
+  }
+})
 const shot = (name) => page.screenshot({ path: join(OUT, `${name}.png`) })
 let caseId = null
 
@@ -134,6 +140,20 @@ await step('typed correction → read-back (local Qwen)', async () => {
   await page.getByRole('button', { name: /Confirm \d+ change/ }).click()
   await page.getByText(/saved|applied|Confirmed/i).first().waitFor({ timeout: 20000 })
   await page.waitForTimeout(1500)
+})
+
+await step('accept PIK3CA E542K (asks for the date)', async () => {
+  await page.goto(`${BASE}/w/cases/${caseId}/review`)
+  const card = page.locator('[class*=proposal-card]').filter({ hasText: 'PIK3CA' }).first()
+  await card.getByRole('heading').click()
+  await page.waitForTimeout(1500)
+  await card.getByRole('button', { name: 'Accept' }).click()
+  const dialog = page.getByText('Clinical date required')
+  if (await dialog.isVisible({ timeout: 3000 }).catch(() => false)) {
+    await page.locator('input[type=date]').last().fill('2026-11-18')
+    await page.getByRole('button', { name: 'Save date and accept' }).click()
+  }
+  await page.waitForTimeout(7000)
 })
 
 await step('overview after review', async () => {
