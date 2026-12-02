@@ -1181,4 +1181,7 @@
   .ws-dl-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); }
   .ws-dl-row > :nth-child(n + 3) { grid-column: 1 / -1; justify-self: start; }
   .ws-dl-row__value { overflow-wrap: anywhere; }
+  .ws-correction-bar { margin-left: 0; margin-right: 0; }
+  .ws-correction-bar__row { min-width: 0; }
+  .ws-correction-input { min-width: 0; flex: 1 1 auto; }
 }

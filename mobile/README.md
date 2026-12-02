@@ -1,6 +1,6 @@
 # Athena Android (Capacitor)
 
-Native shell for the doctor workspace: local launcher → configurable Athena API (same-origin `/w` + `/api`), session cookies, native voice recording, and camera/file capture in WebView.
+Native shell for the doctor workspace: a local launcher → a configurable Athena server that serves both `/w` and `/api` (same origin, so the session cookie and CSRF work unchanged), plus camera/file capture in the WebView.
 
 ## Prerequisites
 
@@ -60,6 +60,21 @@ Use the laptop LAN IP, e.g. `http://192.168.1.42:8002`, with API bound on `0.0.0
 ```sh
 adb install -r mobile/dist/athena-debug.apk
 ```
+
+## Voice in the app (what works today)
+
+Verified on the emulator (Android 15): record → upload → local Whisper → transcript → read-back.
+
+- The workspace page is loaded from your Athena server, so Capacitor's JS bridge is **not** present on it;
+  the native recorder adapter (`web/src/workspace/voice/nativeRecorderAdapter.js`) therefore does not
+  run. Voice uses the WebView's own microphone (`getUserMedia`), which needs `RECORD_AUDIO` **and**
+  `MODIFY_AUDIO_SETTINGS` (both declared).
+- `getUserMedia` only works in a secure context: **`http://localhost` (emulator or a phone over USB with
+  `adb reverse`) or HTTPS**. A phone on plain-HTTP Wi-Fi (`http://192.168.x.x`) can use everything
+  except voice; type the instruction instead. Fix for later: serve the server over HTTPS, or give the
+  app the server URL as Capacitor's `server.url` at start so the bridge (and the native recorder) is
+  injected.
+- Sessions do not survive closing the app; sign in again after a restart.
 
 ## Change server
 
