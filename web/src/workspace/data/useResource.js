@@ -115,8 +115,39 @@ export function useProposals(caseId, { status } = {}) {
     const qs = params.toString()
     return `/api/cases/${caseId}/proposals${qs ? `?${qs}` : ''}`
   }, [caseId, status])
-  return useFetch(path, { enabled: Boolean(caseId) })
+  const result = useFetch(path, { enabled: Boolean(caseId) })
+  const { revalidate } = result
+  const instance = useRef(Symbol('proposals'))
+
+  // Several screens hold their own copy of a case's proposals (the case strip,
+  // the review queue). When one changes them, tell the others to reload so the
+  // counts never go stale.
+  useEffect(() => {
+    if (!caseId) return undefined
+    const onChanged = (e) => {
+      if (e.detail?.caseId === caseId && e.detail?.from !== instance.current) {
+        revalidate({ force: true })
+      }
+    }
+    window.addEventListener(PROPOSALS_CHANGED, onChanged)
+    return () => window.removeEventListener(PROPOSALS_CHANGED, onChanged)
+  }, [caseId, revalidate])
+
+  const revalidateAndShare = useCallback(
+    async (opts) => {
+      const out = await revalidate(opts)
+      window.dispatchEvent(
+        new CustomEvent(PROPOSALS_CHANGED, { detail: { caseId, from: instance.current } }),
+      )
+      return out
+    },
+    [caseId, revalidate],
+  )
+  return useMemo(() => ({ ...result, revalidate: revalidateAndShare }), [result, revalidateAndShare])
 }
+
+const PROPOSALS_CHANGED = 'ws-proposals-changed'
+
 
 export function useDocuments(caseId) {
   return useFetch(caseId ? `/api/cases/${caseId}/documents` : null, { enabled: Boolean(caseId) })
@@ -140,7 +171,7 @@ export function useProposalCounts(caseId) {
     let conflicts = 0
     for (const p of items) {
       if (p.status === 'pending' || p.status === 'edited') pending += 1
-      if (p.conflict) conflicts += 1
+      if (p.conflict && (p.status === 'pending' || p.status === 'edited')) conflicts += 1
     }
     return { pending, conflicts }
   }, [proposals])
